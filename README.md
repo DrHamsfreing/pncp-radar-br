@@ -1,17 +1,21 @@
-# PNCP Radar BR — versão 2
+# PNCP Radar BR — Protótipo PWA
 
-Aplicativo Streamlit para pesquisar contratos públicos no PNCP e organizar oportunidades por UF, vigência, órgão, fornecedor, valor e palavras-chave.
+Este pacote é um protótipo navegável da nova interface do PNCP Radar BR.
 
-## Melhorias desta versão
-- Corrige a referência indefinida à variável `local` na normalização dos contratos.
-- Reduz o padrão inicial do histórico para 90 dias, em vez de iniciar em 2021.
-- Consulta atualizações somente quando o usuário ativa essa opção.
-- Mantém paginação configurável e cache de cada período por uma hora.
-- Mostra progresso e erros de consulta.
-- Gera Excel com oportunidades, órgãos, fornecedores, qualidade e parâmetros.
+## O que já funciona neste protótipo
+- Interface responsiva para celular.
+- Instalação como PWA em navegadores compatíveis (após hospedagem HTTPS).
+- Modos Claro, Black e Automático, com preferência salva.
+- Duas áreas equilibradas: Licitações abertas e Contratos a vencer.
+- Agenda mensal com datas demonstrativas.
+- Favoritos e preferências da empresa salvos localmente.
+- Cache de arquivos para reabrir a interface offline depois do primeiro acesso.
+
+## Limitação importante
+Os registros são demonstrativos e fictícios. Esta entrega ainda NÃO consulta a API do PNCP, não envia alertas e não sincroniza entre dispositivos. O service worker armazena a interface, não garante atualização offline de dados oficiais.
 
 ## Publicação
-No GitHub, substitua o arquivo `app.py` e `requirements.txt` pelos desta versão. O Streamlit Community Cloud detectará o commit e reconstruirá o aplicativo.
+Hospede o conteúdo desta pasta em um serviço HTTPS que sirva arquivos estáticos (por exemplo, GitHub Pages). Para instalação no Android, abra o endereço no Chrome e use “Instalar app” ou “Adicionar à tela inicial”.
 
-## Limitações
-A API pública do PNCP é consultada por data de publicação/atualização; a vigência é filtrada localmente. A cobertura depende dos dados, limites de paginação e disponibilidade da API. O cache e os resultados em sessão não equivalem a banco de dados permanente. Não feche a página durante uma primeira consulta. Baixe o Excel ao terminar para guardar o relatório.
+## Próxima etapa de engenharia
+Conectar um backend seguro à API pública do PNCP, validar as rotas oficiais de detalhe dos contratos e avisos, persistir pesquisas em banco de dados e adicionar sincronização/retomada de tarefas. Não inserir credenciais privadas no frontend.
