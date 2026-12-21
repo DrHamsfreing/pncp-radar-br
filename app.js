@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const API="https://pncp.gov.br/api/consulta/v1";
 let kind="open",month=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDay=null,loading=false;
-const cache={open:[],due:[]},saved=new Set(JSON.parse(localStorage.getItem("pncp_saved")||"[]"));
+const cache={open:[],due:[]};let saved;try{saved=new Set(JSON.parse(localStorage.getItem("pncp_saved")||"[]"))}catch{saved=new Set()}
 const UF_NAMES={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
 function theme(t){if(t==="system")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=t;localStorage.setItem("pncp_theme",t)}
 function iso(v){if(!v)return null;const s=String(v).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;if(/^\d{8}$/.test(s))return s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8);return null}
@@ -10,8 +10,8 @@ function dateParam(d){return d.toISOString().slice(0,10).replaceAll("-","")}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
 function money(v){if(v===null||v===undefined||v==="")return "Valor não informado";const n=Number(v);return Number.isFinite(n)?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):String(v)}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function listOf(j){return Array.isArray(j)?j:(j?.data||j?.content||j?.resultado||[])}
-async function request(path,params){const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")u.searchParams.set(k,String(v))});const r=await fetch(u,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error("PNCP HTTP "+r.status+" ("+path+")");return r.json()}
+function listOf(j){if(Array.isArray(j))return j;const v=j?.data??j?.content??j?.resultado??j?.items??[];return Array.isArray(v)?v:(Array.isArray(v?.data)?v.data:[])}
+async function request(path,params){const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")u.searchParams.set(k,String(v))});const r=await fetch(u,{headers:{Accept:"application/json"}});if(r.status===204)return {data:[],totalPaginas:0};if(!r.ok)throw new Error("PNCP HTTP "+r.status+" ("+path+")");return r.json()}
 async function pages(path,base,max=5){let out=[];for(let p=1;p<=max;p++){const j=await request(path,{...base,pagina:p,tamanhoPagina:50});const rows=listOf(j);out.push(...rows);const total=Number(j?.totalPaginas||j?.totalPages||1);if(!rows.length||p>=total)break}return out}
 function dateRange(){const now=new Date();now.setHours(0,0,0,0);return {now,end:addDays(now,Number($("#period").value||120))}}
 function within(d){if(!d)return false;const {now,end}=dateRange(),v=new Date(d+"T12:00:00");return v>=now&&v<=end}
@@ -33,7 +33,7 @@ function normalizeDue(x){
 }
 async function loadOpen(uf){
  const today=new Date(),end=addDays(today,180);
- const p={dataInicial:dateParam(today),dataFinal:dateParam(end)};
+ const p={dataFinal:dateParam(end)};
  if(uf!=="TODOS")p.uf=uf;
  const rows=await pages("/contratacoes/proposta",p,6);
  return rows.map(normalizeOpen).filter(x=>x.date&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
@@ -89,3 +89,6 @@ const co=localStorage.getItem("pncp_company"),terms=localStorage.getItem("pncp_t
 $$("[data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");theme(localStorage.getItem("pncp_theme")||"system");
 render();load();setInterval(load,15*60*1000);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
+window.addEventListener("error",e=>{const el=document.querySelector("#sourceStatus");if(el)el.textContent="Falha ao executar o aplicativo: "+(e.message||"erro JavaScript")+". Recarregue a página."});
+window.addEventListener("unhandledrejection",e=>{const el=document.querySelector("#sourceStatus");if(el)el.textContent="Falha na consulta: "+(e.reason?.message||"erro inesperado")});
