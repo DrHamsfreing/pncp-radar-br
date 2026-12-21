@@ -6,7 +6,16 @@ function storageGet(k,fallback=""){try{return localStorage.getItem(k)??fallback}
 function storageSet(k,v){try{localStorage.setItem(k,v)}catch{}}
 let saved;try{saved=new Set(JSON.parse(storageGet("pncp_saved","[]")))}catch{saved=new Set()}
 const UF_NAMES={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
-function theme(t){if(t==="system")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=t;storageSet("pncp_theme",t)}
+function theme(t){
+ const dark=t==="dark";
+ document.documentElement.dataset.theme=dark?"dark":"light";
+ document.documentElement.style.colorScheme=dark?"dark":"light";
+ document.body.classList.toggle("theme-dark",dark);
+ document.querySelectorAll(".themechoices [data-theme]").forEach(b=>{
+  b.setAttribute("aria-pressed",String(b.dataset.theme===t));
+ });
+ storageSet("pncp_theme",t);
+}
 function iso(v){if(!v)return null;const s=String(v).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;if(/^\d{8}$/.test(s))return s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8);return null}
 function brDate(v){const d=iso(v);return d?new Date(d+"T12:00:00").toLocaleDateString("pt-BR"):"Não informado"}
 function dateParam(d){return d.toISOString().slice(0,10).replaceAll("-","")}
@@ -94,7 +103,7 @@ $("#uf").onchange=load;$("#period").onchange=render;$("#closeDetail").onclick=()
 $("#prevMonth").onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$("#nextMonth").onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
 $("#saveCompany").onclick=()=>{storageSet("pncp_company",$("#companyName").value);storageSet("pncp_terms",$("#companyTerms").value);alert("Preferências salvas neste aparelho.")};
 const co=storageGet("pncp_company"),terms=storageGet("pncp_terms");if(co)$("#companyName").value=co;if(terms)$("#companyTerms").value=terms;
-$$("[data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");theme(storageGet("pncp_theme","system")||"system");
+$$("[data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.body.classList.contains("theme-dark")?"light":"dark");theme(storageGet("pncp_theme","light")==="dark"?"dark":"light");
 render();load();setInterval(load,15*60*1000);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
