@@ -130,7 +130,7 @@ function restoreDataCache(){
   $("#sourceStatus").textContent="Exibindo consulta salva em "+when+". Atualizando a base oficial…";
  }catch{}
 }
-function load(){
+async function load(){
  if(loading)return;loading=true;
  $("#sourceStatus").textContent=cache.open.length||cache.due.length
   ?"Atualizando dados do PNCP. Exibindo o último resultado salvo enquanto isso…"
