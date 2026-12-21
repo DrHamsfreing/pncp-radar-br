@@ -2,12 +2,13 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000"><meta name="description" content="PNCP Radar BR — oportunidades públicas em todo o Brasil.">
+<meta name="theme-color" content="#000000"><meta name="description" content="LANCEO — Inteligência em negócios públicos.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>PNCP Radar BR</title><link rel="stylesheet" href="styles.css?v=20">
+<title>LANCEO — Inteligência em Negócios Públicos</title><link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
-<header class="topbar"><a class="brand" href="#" aria-label="PNCP Radar BR início"><span class="brandmark">R</span><span><b>PNCP RADAR BR</b><small>Inteligência em compras públicas</small></span></a><button id="themeBtn" class="iconbtn" type="button" aria-label="Alternar tema">☼</button></header>
+<div id="authGate" class="authgate"><form id="authForm" class="authcard"><div class="eyebrow">ACESSO SEGURO</div><h1>LANCEO</h1><p>Entre para acessar o ambiente da sua empresa.</p><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="username" required value="lanceobr@gmail.com"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" required placeholder="Sua senha"><button id="authSubmit" class="primary" type="submit">Entrar</button><p id="authStatus" class="notice" role="status" aria-live="polite">Conexão segura com Supabase.</p></form></div>
+<header class="topbar"><div id="workspaceIdentity" class="workspace-identity" aria-live="polite"></div><a class="brand" href="#" aria-label="LANCEO início"><span class="brandmark">R</span><span><b>LANCEO</b><small>Inteligência em negócios públicos</small></span></a><div class="top-actions"><button id="signOutBtn" class="textbtn" type="button">Sair</button><button id="themeBtn" class="iconbtn" type="button" aria-label="Alternar tema">☼</button></div></header>
 <main>
 <section class="hero">
 <div class="eyebrow">RADAR NACIONAL · DADOS OFICIAIS</div><h1>Oportunidades públicas.<br><em>Em um só radar.</em></h1><p>Encontre licitações com propostas abertas e contratos próximos do fim da vigência.</p>
@@ -28,7 +29,9 @@
 <section id="saved" class="panel"><div class="sectionhead"><div><div class="eyebrow">ACESSO RÁPIDO</div><h2>Favoritos</h2></div></div><div id="savedCards" class="cards"></div></section>
 <section id="company" class="panel"><div class="sectionhead"><div><div class="eyebrow">PERSONALIZAÇÃO</div><h2>Minha empresa</h2></div></div><div class="formcard"><label for="companyName">Nome da empresa</label><input id="companyName" placeholder="Nome da empresa"><label for="companyTerms">Produtos e serviços de interesse</label><textarea id="companyTerms" rows="4" placeholder="Limpeza, manutenção, material hospitalar…"></textarea><button id="saveCompany" class="primary" type="button">Salvar preferências</button><p class="muted">As preferências ficam armazenadas neste aparelho.</p></div><div class="formcard"><b>Aparência</b><div class="themechoices"><button data-theme="black" type="button">Black</button><button data-theme="light" type="button">Claro</button></div></div></section>
 </main>
-<footer><b>PNCP RADAR BR</b><p>Dados consultados na API pública do Portal Nacional de Contratações Públicas. Contratos são localizados por publicação e atualização no período consultado e filtrados pela data de fim de vigência disponível. A API não oferece, nesta consulta, um índice completo de todos os contratos vigentes; confirme sempre o contrato e seus aditivos no PNCP.</p><a href="https://pncp.gov.br" target="_blank" rel="noopener">Abrir PNCP oficial ↗</a></footer>
+<footer><b>LANCEO</b><p>Dados consultados na API pública do Portal Nacional de Contratações Públicas. Contratos são localizados por publicação e atualização no período consultado e filtrados pela data de fim de vigência disponível. A API não oferece, nesta consulta, um índice completo de todos os contratos vigentes; confirme sempre o contrato e seus aditivos no PNCP.</p><a href="https://pncp.gov.br" target="_blank" rel="noopener">Abrir PNCP oficial ↗</a></footer>
 <dialog id="detail"><div class="dialoghead"><b>Detalhes</b><button id="closeDetail" class="iconbtn" type="button">×</button></div><div id="detailBody"></div></dialog>
-<script src="app.js?v=20" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="app.js?v=21" defer></script>
 </body></html>
