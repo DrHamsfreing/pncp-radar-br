@@ -138,7 +138,7 @@ function pickDay(day){selectedDay=day;renderCalendar();const items=[...cache.ope
 $$(".tab").forEach(b=>b.onclick=()=>{$$(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.tab).classList.add("active")});
 $$(".kind").forEach(b=>b.onclick=()=>{$$(".kind").forEach(x=>x.classList.remove("active"));b.classList.add("active");kind=b.dataset.kind;render()});
 function openKeywordSearch(){
- $(".tab,.panel").forEach(x=>x.classList.remove("active"));
+ $$(".tab,.panel").forEach(x=>x.classList.remove("active"));
  const tab=$('.tab[data-tab="busca"]'),panel=$("#busca");
  if(tab)tab.classList.add("active");if(panel)panel.classList.add("active");
  render();
