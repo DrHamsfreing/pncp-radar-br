@@ -3,8 +3,8 @@
   "short_name": "PNCP Radar",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#07130f",
-  "theme_color": "#0b241c",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "description": "Inteligência comercial de compras públicas",
   "icons": [
     {
