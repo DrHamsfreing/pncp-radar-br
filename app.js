@@ -34,10 +34,10 @@ function listOf(j,depth=0){
  return [];
 }
 async function request(path,params){const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")u.searchParams.set(k,String(v))});const r=await fetch(u,{headers:{Accept:"application/json"}});if(r.status===204)return {data:[],totalPaginas:0};if(!r.ok)throw new Error("PNCP HTTP "+r.status+" ("+path+")");return r.json()}
-async function pages(path,base,max=20){
+async function pages(path,base,max=20,pageSize=50){
  let out=[];
  for(let p=1;p<=max;p++){
-  const j=await request(path,{...base,pagina:p,tamanhoPagina:50});
+  const j=await request(path,{...base,pagina:p,tamanhoPagina:pageSize});
   const rows=listOf(j);out.push(...rows);
   const total=Number(j?.totalPaginas??j?.totalPages??j?.data?.totalPaginas??j?.data?.totalPages??1);
   if(!rows.length||p>=total)break;
@@ -70,10 +70,24 @@ async function loadOpen(uf){
  return rows.map(normalizeOpen).filter(x=>x.date&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
 }
 async function loadDue(uf){
- // A consulta de contratos é feita por data de publicação; o término da vigência é validado no registro.
- const today=new Date(),from=addDays(today,-365);
- const rows=await pages("/contratos",{dataInicial:dateParam(from),dataFinal:dateParam(today)},20);
- return rows.map(normalizeDue).filter(x=>x&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
+ // Combina publicação e atualização global: assim alcança contratos antigos que receberam aditivos/retificações recentes.
+ const today=new Date(),from=addDays(today,-365),base={dataInicial:dateParam(from),dataFinal:dateParam(today)};
+ const batches=await Promise.allSettled([
+  pages("/contratos",base,20,500),
+  pages("/contratos/atualizacao",base,20,500)
+ ]);
+ const rows=[];
+ for(const b of batches)if(b.status==="fulfilled")rows.push(...b.value);
+ if(!rows.length){
+  const failed=batches.find(b=>b.status==="rejected");
+  if(failed)throw failed.reason;
+ }
+ const unique=new Map();
+ for(const x of rows){
+  const key=x.numeroControlePNCP||[x.numeroContratoEmpenho,x.anoContrato,x.orgaoEntidade?.cnpj].join("-");
+  unique.set(key,x);
+ }
+ return [...unique.values()].map(normalizeDue).filter(x=>x&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
 }
 async function load(){
  if(loading)return;loading=true;
