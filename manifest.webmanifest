@@ -1,17 +1,11 @@
 {
-  "name": "PNCP Radar BR",
-  "short_name": "PNCP Radar",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
-  "description": "Inteligência comercial de compras públicas",
-  "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "name":"PNCP Radar BR",
+  "short_name":"PNCP Radar",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#000000",
+  "theme_color":"#000000",
+  "description":"Inteligência comercial de compras públicas em todo o Brasil",
+  "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
