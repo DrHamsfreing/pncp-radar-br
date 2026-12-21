@@ -150,9 +150,9 @@ $("#uf").onchange=load;$("#period").onchange=render;$("#closeDetail").onclick=()
 $("#prevMonth").onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$("#nextMonth").onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
 $("#saveCompany").onclick=()=>{storageSet("pncp_company",$("#companyName").value);storageSet("pncp_terms",$("#companyTerms").value);alert("Preferências salvas neste aparelho.")};
 const co=storageGet("pncp_company"),terms=storageGet("pncp_terms");if(co)$("#companyName").value=co;if(terms)$("#companyTerms").value=terms;
-document.querySelectorAll(".themechoices [data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme==="dark"?"black":b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.body.classList.contains("theme-dark")?"light":"dark");theme(storageGet("pncp_theme","light")==="black"||storageGet("pncp_theme","light")==="dark"?"black":"light");
+document.querySelectorAll(".themechoices [data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme==="dark"?"black":b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.body.classList.contains("theme-dark")?"light":"dark");if(storageGet("pncp_theme_version")!=="19"){storageSet("pncp_theme","black");storageSet("pncp_theme_version","19")}theme(storageGet("pncp_theme","black")==="black"||storageGet("pncp_theme","black")==="dark"?"black":"light");
 render();load();setInterval(load,15*60*1000);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=19",{updateViaCache:"none"}).catch(()=>{}));
 
 window.addEventListener("error",e=>{const el=document.querySelector("#sourceStatus");if(el)el.textContent="Falha ao executar o aplicativo: "+(e.message||"erro JavaScript")+". Recarregue a página."});
 window.addEventListener("unhandledrejection",e=>{const el=document.querySelector("#sourceStatus");if(el)el.textContent="Falha na consulta: "+(e.reason?.message||"erro inesperado")});
