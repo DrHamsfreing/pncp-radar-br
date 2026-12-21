@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><meta name="description" content="PNCP Radar BR - inteligência comercial de compras públicas">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>PNCP Radar BR</title><link rel="stylesheet" href="styles.css?v=10">
+<title>PNCP Radar BR</title><link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <header class="topbar"><div class="brand"><span class="flag">🇧🇷</span><div><b>PNCP Radar BR</b><small>Inteligência de compras públicas</small></div></div><button id="themeBtn" class="iconbtn" aria-label="Alterar aparência">◐</button></header>
@@ -21,11 +21,12 @@
 <div class="switches"><button class="kind active" data-kind="open">Licitações abertas</button><button class="kind" data-kind="due">Contratos a vencer</button></div>
 <div id="sourceStatus" class="hint" role="status" aria-live="polite">Conectando ao PNCP…</div><div id="cards" class="cards"></div>
 </section>
-<section id="busca" class="panel"><div class="sectionhead"><div><div class="eyebrow">PESQUISA INTELIGENTE</div><h2>Busca por palavras-chave</h2></div></div><p class="hint">Pesquise nos registros oficiais já carregados do PNCP. Separe vários termos por vírgula ou ponto e vírgula.</p><div id="searchCount" class="hint">Digite um termo e toque em Buscar.</div><div id="searchCards" class="cards"></div></section>\n<section id="agenda" class="panel"><div class="sectionhead"><div><div class="eyebrow">ORGANIZE SEUS PRAZOS</div><h2>Agenda</h2></div></div><div class="calendarbar"><button id="prevMonth">‹</button><b id="monthLabel"></b><button id="nextMonth">›</button></div><div id="calendar" class="calendar"></div><div id="dayItems" class="dayitems">Selecione uma data para ver os itens.</div></section>
+<section id="busca" class="panel"><div class="sectionhead"><div><div class="eyebrow">PESQUISA INTELIGENTE</div><h2>Busca por palavras-chave</h2></div></div><p class="hint">Pesquise nos registros oficiais já carregados do PNCP. Separe vários termos por vírgula ou ponto e vírgula.</p><div id="searchCount" class="hint">Digite um termo e toque em Buscar.</div><div id="searchCards" class="cards"></div></section>
+<section id="agenda" class="panel"><div class="sectionhead"><div><div class="eyebrow">ORGANIZE SEUS PRAZOS</div><h2>Agenda</h2></div></div><div class="calendarbar"><button id="prevMonth">‹</button><b id="monthLabel"></b><button id="nextMonth">›</button></div><div id="calendar" class="calendar"></div><div id="dayItems" class="dayitems">Selecione uma data para ver os itens.</div></section>
 <section id="saved" class="panel"><div class="sectionhead"><div><div class="eyebrow">ACOMPANHAMENTO</div><h2>Favoritos</h2></div></div><div id="savedCards" class="cards"></div></section>
 <section id="company" class="panel"><div class="sectionhead"><div><div class="eyebrow">PERSONALIZE O RADAR</div><h2>Minha empresa</h2></div></div><div class="formcard"><label>Nome da empresa</label><input id="companyName" placeholder="Nome da empresa"><label>Produtos e serviços (separados por vírgula)</label><textarea id="companyTerms" rows="4" placeholder="Limpeza, manutenção, material hospitalar..."></textarea><button id="saveCompany">Salvar preferências</button><p class="hint">As preferências ficam salvas neste aparelho.</p></div><div class="formcard"><label>Aparência</label><div class="themechoices"><button data-theme="light">☀ Claro</button><button data-theme="dark">● Black</button><button data-theme="system">◐ Automático</button></div></div></section>
 </main>
 <footer><b>PNCP Radar BR</b><span>Consulta à API pública do PNCP</span><p>Dados obtidos do Portal Nacional de Contratações Públicas. A consulta de contratos considera registros publicados no período de busca e filtra pela data de fim de vigência informada. A cobertura pode não incluir contratos antigos ainda vigentes; confirme sempre o instrumento e seus aditivos no PNCP.</p></footer>
 <dialog id="detail"><div class="dialoghead"><b>Detalhes da oportunidade</b><button id="closeDetail" class="iconbtn">✕</button></div><div id="detailBody"></div></dialog>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body></html>
