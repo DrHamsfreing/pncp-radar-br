@@ -63,3 +63,29 @@ body.theme-dark .calendar button.has {background:#202020!important;border-color:
 body.theme-dark .calendar button.selected {background:#eee!important;color:#000!important}
 body.theme-dark footer b {color:#fff!important}
 body.theme-dark .themechoices button[aria-pressed="true"] {outline:2px solid #fff!important}
+
+
+/* Identidade final: preto total com detalhes em verde-escuro. */
+:root[data-theme="dark"],body.theme-dark{
+ --bg:#000000;--surface:#050806;--text:#eaf5ed;--muted:#91a99a;
+ --line:#173522;--green:#36a866;--green2:#092515;--navy:#06150c;--shadow:none;
+}
+body.theme-dark{background:#000!important;color:#eaf5ed!important}
+body.theme-dark .topbar,body.theme-dark .metrics article,body.theme-dark .switches,
+body.theme-dark .opp,body.theme-dark .dayitems,body.theme-dark .formcard,
+body.theme-dark dialog{background:#050806!important;border-color:#173522!important;color:#eaf5ed!important}
+body.theme-dark .hero{background:linear-gradient(135deg,#000 0%,#031008 60%,#061b0d 100%)!important;border:1px solid #164528!important;color:#eaf5ed!important}
+body.theme-dark .hero p{color:#c3d9ca!important}
+body.theme-dark .eyebrow{color:#52b879!important}
+body.theme-dark .searchbox{background:#020503!important;border-color:#174027!important}
+body.theme-dark input,body.theme-dark select,body.theme-dark textarea{background:#020503!important;color:#eaf5ed!important;border-color:#21432d!important}
+body.theme-dark .tab.active,body.theme-dark .kind.active{background:#092515!important;color:#6bd391!important;border-bottom-color:#36a866!important}
+body.theme-dark .pill,body.theme-dark .status{background:#092515!important;color:#79d99b!important}
+body.theme-dark .value{color:#69d08e!important}
+body.theme-dark .searchrow button,body.theme-dark .formcard>button{background:#14532d!important;color:#f0fff4!important}
+body.theme-dark .oppfoot button,body.theme-dark .themechoices button,body.theme-dark .iconbtn{background:#030604!important;color:#eaf5ed!important;border-color:#21432d!important}
+body.theme-dark .calendarbar,body.theme-dark .calendar button{background:#050806!important;color:#eaf5ed!important;border-color:#21432d!important}
+body.theme-dark .calendar button.has{background:#092515!important;border-color:#36a866!important}
+body.theme-dark .calendar button.selected{background:#1d7a43!important;color:#fff!important}
+body.theme-dark footer b{color:#eaf5ed!important}
+body.theme-dark .themechoices button[aria-pressed="true"]{outline:2px solid #36a866!important}
