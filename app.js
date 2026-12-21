@@ -57,7 +57,7 @@ async function load(){
  else $("#sourceStatus").textContent="Consulta concluída em "+new Date().toLocaleString("pt-BR")+". Contratos pesquisados por publicação nos últimos 365 dias; confira a cobertura no PNCP.";
  loading=false;render();
 }
-function card(x){return \`<article class="opp"><div class="opphead"><span class="status">\${esc(x.status)}</span><span class="value">\${esc(x.value)}</span></div><h3>\${esc(x.title)}</h3><div class="meta"><b>\${esc(x.org)}</b><br>\${esc(x.city)}\${x.city&&x.uf?" · ":""}\${esc(x.uf)}<br>\${x.kind==="open"?"Prazo final de propostas":"Fim de vigência"}: \${brDate(x.date)}</div><div class="oppfoot"><button onclick="detail('\${encodeURIComponent(x.id)}')">Ver oportunidade →</button><button onclick="toggleSave('\${encodeURIComponent(x.id)}')">\${saved.has(x.id)?"♥ Salvo":"♡ Favoritar"}</button></div></article>\`}
+function card(x){return `<article class="opp"><div class="opphead"><span class="status">${esc(x.status)}</span><span class="value">${esc(x.value)}</span></div><h3>${esc(x.title)}</h3><div class="meta"><b>${esc(x.org)}</b><br>${esc(x.city)}${x.city&&x.uf?" · ":""}${esc(x.uf)}<br>${x.kind==="open"?"Prazo final de propostas":"Fim de vigência"}: ${brDate(x.date)}</div><div class="oppfoot"><button onclick="detail('${encodeURIComponent(x.id)}')">Ver oportunidade →</button><button onclick="toggleSave('${encodeURIComponent(x.id)}')">${saved.has(x.id)?"♥ Salvo":"♡ Favoritar"}</button></div></article>`}
 function currentItems(){const q=$("#searchTerm").value.trim().toLocaleLowerCase("pt-BR");return (cache[kind]||[]).filter(x=>(!q||(x.title+" "+x.org+" "+x.desc+" "+x.city).toLocaleLowerCase("pt-BR").includes(q))&&within(x.date))}
 function render(){
  const data=currentItems();$("#cards").innerHTML=data.length?data.map(card).join(""):'<div class="empty">Nenhum registro oficial corresponde aos filtros selecionados.</div>';
@@ -66,19 +66,19 @@ function render(){
 }
 function detail(encoded){
  const id=decodeURIComponent(encoded),x=[...cache.open,...cache.due].find(y=>y.id===id);if(!x)return;
- $("#detailBody").innerHTML=\`<span class="status">\${esc(x.status)}</span><h2>\${esc(x.title)}</h2><p class="value">\${esc(x.value)}</p><p>\${esc(x.desc)}</p><p class="meta"><b>Órgão:</b> \${esc(x.org)}<br><b>Local:</b> \${esc(x.city)} · \${esc(x.uf)}<br><b>\${x.kind==="open"?"Prazo de propostas":"Fim de vigência"}:</b> \${brDate(x.date)}</p><p><a href="\${x.url}" target="_blank" rel="noopener">Consultar no PNCP ↗</a></p><button onclick="toggleSave('\${encodeURIComponent(x.id)}');detail('\${encodeURIComponent(x.id)}')">\${saved.has(x.id)?"Remover dos favoritos":"Salvar nos favoritos"}</button>\`;
+ $("#detailBody").innerHTML=`<span class="status">${esc(x.status)}</span><h2>${esc(x.title)}</h2><p class="value">${esc(x.value)}</p><p>${esc(x.desc)}</p><p class="meta"><b>Órgão:</b> ${esc(x.org)}<br><b>Local:</b> ${esc(x.city)} · ${esc(x.uf)}<br><b>${x.kind==="open"?"Prazo de propostas":"Fim de vigência"}:</b> ${brDate(x.date)}</p><p><a href="${x.url}" target="_blank" rel="noopener">Consultar no PNCP ↗</a></p><button onclick="toggleSave('${encodeURIComponent(x.id)}');detail('${encodeURIComponent(x.id)}')">${saved.has(x.id)?"Remover dos favoritos":"Salvar nos favoritos"}</button>`;
  $("#detail").showModal();
 }
 function toggleSave(encoded){const id=decodeURIComponent(encoded);saved.has(id)?saved.delete(id):saved.add(id);localStorage.setItem("pncp_saved",JSON.stringify([...saved]));render()}
 function renderCalendar(){
  const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);
  $("#monthLabel").textContent=first.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
- let html=["D","S","T","Q","Q","S","S"].map(d=>\`<div>\${d}</div>\`).join("");
+ let html=["D","S","T","Q","Q","S","S"].map(d=>`<div>${d}</div>`).join("");
  for(let i=0;i<first.getDay();i++)html+="<div></div>";
- for(let d=1;d<=last.getDate();d++){const isoDay=\`\${y}-\${String(m+1).padStart(2,"0")}-\${String(d).padStart(2,"0")}\`,has=[...cache.open,...cache.due].some(x=>x.date===isoDay);html+=\`<button class="\${has?"has":""} \${selectedDay===isoDay?"selected":""}" onclick="pickDay('\${isoDay}')">\${d}</button>\`}
+ for(let d=1;d<=last.getDate();d++){const isoDay=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,has=[...cache.open,...cache.due].some(x=>x.date===isoDay);html+=`<button class="${has?"has":""} ${selectedDay===isoDay?"selected":""}" onclick="pickDay('${isoDay}')">${d}</button>`}
  $("#calendar").innerHTML=html;
 }
-function pickDay(day){selectedDay=day;renderCalendar();const items=[...cache.open,...cache.due].filter(x=>x.date===day);$("#dayItems").innerHTML=\`<b>\${brDate(day)}</b>\`+(items.length?items.map(x=>\`<p>\${esc(x.title)} · \${x.kind==="open"?"Licitação":"Contrato a vencer"}</p>\`).join(""):"<p>Nenhuma oportunidade registrada nesta data.</p>")}
+function pickDay(day){selectedDay=day;renderCalendar();const items=[...cache.open,...cache.due].filter(x=>x.date===day);$("#dayItems").innerHTML=`<b>${brDate(day)}</b>`+(items.length?items.map(x=>`<p>${esc(x.title)} · ${x.kind==="open"?"Licitação":"Contrato a vencer"}</p>`).join(""):"<p>Nenhuma oportunidade registrada nesta data.</p>")}
 $$(".tab").forEach(b=>b.onclick=()=>{$$(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.tab).classList.add("active")});
 $$(".kind").forEach(b=>b.onclick=()=>{$$(".kind").forEach(x=>x.classList.remove("active"));b.classList.add("active");kind=b.dataset.kind;render()});
 $("#searchBtn").onclick=render;$("#searchTerm").addEventListener("keydown",e=>{if(e.key==="Enter")render()});
