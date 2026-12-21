@@ -1,25 +1,91 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const demo=[
-{id:"L1",kind:"open",title:"Aquisição de materiais e equipamentos de informática",org:"Instituto Federal de Educação",city:"Rio de Janeiro",uf:"RJ",value:"R$ 185.000,00",date:"2026-12-28",status:"Recebendo propostas",desc:"Aquisição de computadores, monitores e periféricos para atender às unidades administrativas."},
-{id:"L2",kind:"open",title:"Serviços continuados de limpeza e conservação predial",org:"Prefeitura Municipal",city:"Cabo Frio",uf:"RJ",value:"R$ 420.000,00",date:"2027-01-08",status:"Edital publicado",desc:"Contratação de empresa especializada em limpeza, conservação e fornecimento de materiais."},
-{id:"L3",kind:"open",title:"Fornecimento de materiais médico-hospitalares",org:"Hospital público regional",city:"Niterói",uf:"RJ",value:"R$ 96.500,00",date:"2027-01-12",status:"Recebendo propostas",desc:"Registro de preços para fornecimento de materiais médico-hospitalares."},
-{id:"C1",kind:"due",title:"Contrato de manutenção de equipamentos de informática",org:"Universidade Federal",city:"Rio de Janeiro",uf:"RJ",value:"R$ 310.000,00",date:"2027-01-15",status:"Vence em breve",desc:"Contrato vigente de manutenção preventiva e corretiva de equipamentos."},
-{id:"C2",kind:"due",title:"Serviços de vigilância patrimonial",org:"Secretaria Estadual",city:"Rio de Janeiro",uf:"RJ",value:"R$ 780.000,00",date:"2027-02-02",status:"Vence em breve",desc:"Contrato de serviços de vigilância patrimonial. Verificar aditivos, prorrogação e planejamento de nova contratação."},
-{id:"C3",kind:"due",title:"Fornecimento de gêneros alimentícios",org:"Prefeitura Municipal",city:"São Pedro da Aldeia",uf:"RJ",value:"R$ 142.000,00",date:"2027-02-19",status:"Vence em breve",desc:"Contrato de fornecimento de gêneros alimentícios para unidades públicas."}
-];
-let kind="open", month=new Date(2026,11,1), selectedDay=null;
-const saved=new Set(JSON.parse(localStorage.getItem("pncp_saved")||"[]"));
-function theme(t){if(t==="system"){document.documentElement.removeAttribute("data-theme")}else{document.documentElement.dataset.theme=t}localStorage.setItem("pncp_theme",t)}
-function card(x){return `<article class="opp"><div class="opphead"><span class="status">${x.status}</span><span class="value">${x.value}</span></div><h3>${x.title}</h3><div class="meta"><b>${x.org}</b><br>${x.city} · ${x.uf}<br>${x.kind==="open"?"Data limite / sessão":"Fim de vigência"}: ${new Date(x.date+"T12:00:00").toLocaleDateString("pt-BR")}</div><div class="oppfoot"><button onclick="detail('${x.id}')">Ver oportunidade →</button><button onclick="toggleSave('${x.id}')">${saved.has(x.id)?"♥ Salvo":"♡ Favoritar"}</button></div></article>`}
-function render(){const q=$("#searchTerm").value.toLowerCase(),uf=$("#uf").value;let data=demo.filter(x=>x.kind===kind&&(!q||(x.title+" "+x.org+" "+x.desc).toLowerCase().includes(q))&&(uf==="TODOS"||x.uf===uf));$("#cards").innerHTML=data.length?data.map(card).join(""):'<div class="empty">Nenhum exemplo corresponde ao filtro.</div>';$("#openCount").textContent=demo.filter(x=>x.kind==="open").length;$("#dueCount").textContent=demo.filter(x=>x.kind==="due").length;$("#savedCards").innerHTML=[...saved].map(id=>demo.find(x=>x.id===id)).filter(Boolean).map(card).join("")||'<div class="empty">Você ainda não salvou oportunidades.</div>';renderCalendar()}
-function detail(id){let x=demo.find(y=>y.id===id);$("#detailBody").innerHTML=`<span class="status">${x.status}</span><h2>${x.title}</h2><p class="value">${x.value}</p><p>${x.desc}</p><p class="meta"><b>Órgão:</b> ${x.org}<br><b>Local:</b> ${x.city} · ${x.uf}<br><b>Data:</b> ${new Date(x.date+"T12:00:00").toLocaleDateString("pt-BR")}</p><p class="hint">Registro demonstrativo. O link oficial do PNCP será exibido após a integração com a API.</p><button onclick="toggleSave('${id}');detail('${id}')">${saved.has(id)?"Remover dos favoritos":"Salvar nos favoritos"}</button>`;$("#detail").showModal()}
-function toggleSave(id){saved.has(id)?saved.delete(id):saved.add(id);localStorage.setItem("pncp_saved",JSON.stringify([...saved]));render()}
-function renderCalendar(){let y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);$("#monthLabel").textContent=first.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});let html=["D","S","T","Q","Q","S","S"].map(d=>`<div>${d}</div>`).join("");for(let i=0;i<first.getDay();i++)html+="<div></div>";for(let d=1;d<=last.getDate();d++){let iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,has=demo.some(x=>x.date===iso);html+=`<button class="${has?"has":""} ${selectedDay===iso?"selected":""}" onclick="pickDay('${iso}')">${d}</button>`}$("#calendar").innerHTML=html}
-function pickDay(iso){selectedDay=iso;renderCalendar();let items=demo.filter(x=>x.date===iso);$("#dayItems").innerHTML=`<b>${new Date(iso+"T12:00:00").toLocaleDateString("pt-BR")}</b>`+(items.length?items.map(x=>`<p>${x.title} · ${x.kind==="open"?"Licitação":"Contrato a vencer"}</p>`).join(""):"<p>Nenhuma oportunidade demonstrativa nesta data.</p>")}
+const API="https://pncp.gov.br/api/consulta/v1";
+let kind="open",month=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDay=null,loading=false;
+const cache={open:[],due:[]},saved=new Set(JSON.parse(localStorage.getItem("pncp_saved")||"[]"));
+const UF_NAMES={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
+function theme(t){if(t==="system")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=t;localStorage.setItem("pncp_theme",t)}
+function iso(v){if(!v)return null;const s=String(v).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;if(/^\d{8}$/.test(s))return s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8);return null}
+function brDate(v){const d=iso(v);return d?new Date(d+"T12:00:00").toLocaleDateString("pt-BR"):"Não informado"}
+function dateParam(d){return d.toISOString().slice(0,10).replaceAll("-","")}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+function money(v){if(v===null||v===undefined||v==="")return "Valor não informado";const n=Number(v);return Number.isFinite(n)?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):String(v)}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function listOf(j){return Array.isArray(j)?j:(j?.data||j?.content||j?.resultado||[])}
+async function request(path,params){const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")u.searchParams.set(k,String(v))});const r=await fetch(u,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error("PNCP HTTP "+r.status+" ("+path+")");return r.json()}
+async function pages(path,base,max=5){let out=[];for(let p=1;p<=max;p++){const j=await request(path,{...base,pagina:p,tamanhoPagina:50});const rows=listOf(j);out.push(...rows);const total=Number(j?.totalPaginas||j?.totalPages||1);if(!rows.length||p>=total)break}return out}
+function dateRange(){const now=new Date();now.setHours(0,0,0,0);return {now,end:addDays(now,Number($("#period").value||120))}}
+function within(d){if(!d)return false;const {now,end}=dateRange(),v=new Date(d+"T12:00:00");return v>=now&&v<=end}
+function normalizeOpen(x){
+ const ctrl=x.numeroControlePNCP||x.numeroControle||"";
+ const unit=x.unidadeOrgao||x.unidadeAdministrativa||{};
+ const org=x.orgaoEntidade?.razaoSocial||x.orgaoEntidade?.nome||x.nomeOrgao||"Órgão não informado";
+ const uf=unit.uf||x.uf||"",city=unit.nomeMunicipio||x.municipioNome||"";
+ const deadline=iso(x.dataEncerramentoProposta||x.dataFimRecebimentoPropostas||x.dataFinalProposta||x.dataHoraFimRecebimentoPropostas);
+ return {id:"L-"+(ctrl||x.id||crypto.randomUUID()),kind:"open",title:x.objetoCompra||x.objeto||"Objeto não informado",org,city,uf,value:money(x.valorTotalEstimado||x.valorEstimadoTotal||x.valorTotalHomologado),date:deadline,status:"Recebendo propostas",desc:x.informacaoComplementar||"",url:"https://pncp.gov.br/app/editais",raw:x};
+}
+function normalizeDue(x){
+ const unit=x.unidadeExecutora||x.unidadeOrgao||{};
+ const org=x.orgaoEntidade?.razaoSocial||x.orgaoEntidade?.nome||x.nomeOrgao||"Órgão não informado";
+ const uf=unit.uf||unit.localidade?.uf||x.uf||"",city=unit.nomeMunicipio||unit.localidade?.nomeMunicipio||x.municipioNome||"";
+ const end=iso(x.dataVigenciaFim||x.dataFimVigencia);
+ if(!end)return null;
+ return {id:"C-"+(x.numeroControlePNCP||x.numeroContratoEmpenho||x.sequencialContrato||crypto.randomUUID()),kind:"due",title:x.objetoContrato||x.objeto||"Objeto do contrato não informado",org,city,uf,value:money(x.valorGlobal||x.valorInicial),date:end,status:"Fim de vigência informado",desc:"Contrato registrado no PNCP. Confira o instrumento original, os aditivos e a situação atual antes de tomar decisões comerciais.",url:"https://pncp.gov.br/app/contratos",raw:x};
+}
+async function loadOpen(uf){
+ const today=new Date(),end=addDays(today,180);
+ const p={dataInicial:dateParam(today),dataFinal:dateParam(end)};
+ if(uf!=="TODOS")p.uf=uf;
+ const rows=await pages("/contratacoes/proposta",p,6);
+ return rows.map(normalizeOpen).filter(x=>x.date&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
+}
+async function loadDue(uf){
+ // A consulta de contratos é feita por data de publicação; o término da vigência é validado no registro.
+ const today=new Date(),from=addDays(today,-365);
+ const rows=await pages("/contratos",{dataInicial:dateParam(from),dataFinal:dateParam(today)},8);
+ return rows.map(normalizeDue).filter(x=>x&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
+}
+async function load(){
+ if(loading)return;loading=true;
+ $("#sourceStatus").textContent="Consultando a base oficial do PNCP…";
+ $("#cards").innerHTML='<div class="empty">Carregando registros oficiais…</div>';
+ const uf=$("#uf").value;
+ const results=await Promise.allSettled([loadOpen(uf),loadDue(uf)]);
+ const errors=[];
+ if(results[0].status==="fulfilled")cache.open=results[0].value;else errors.push("Licitações: "+results[0].reason.message);
+ if(results[1].status==="fulfilled")cache.due=results[1].value;else errors.push("Contratos: "+results[1].reason.message);
+ if(errors.length){$("#sourceStatus").textContent="Consulta parcial. "+errors.join(" · ")+". Os resultados disponíveis continuam exibidos."}
+ else $("#sourceStatus").textContent="Consulta concluída em "+new Date().toLocaleString("pt-BR")+". Contratos pesquisados por publicação nos últimos 365 dias; confira a cobertura no PNCP.";
+ loading=false;render();
+}
+function card(x){return \`<article class="opp"><div class="opphead"><span class="status">\${esc(x.status)}</span><span class="value">\${esc(x.value)}</span></div><h3>\${esc(x.title)}</h3><div class="meta"><b>\${esc(x.org)}</b><br>\${esc(x.city)}\${x.city&&x.uf?" · ":""}\${esc(x.uf)}<br>\${x.kind==="open"?"Prazo final de propostas":"Fim de vigência"}: \${brDate(x.date)}</div><div class="oppfoot"><button onclick="detail('\${encodeURIComponent(x.id)}')">Ver oportunidade →</button><button onclick="toggleSave('\${encodeURIComponent(x.id)}')">\${saved.has(x.id)?"♥ Salvo":"♡ Favoritar"}</button></div></article>\`}
+function currentItems(){const q=$("#searchTerm").value.trim().toLocaleLowerCase("pt-BR");return (cache[kind]||[]).filter(x=>(!q||(x.title+" "+x.org+" "+x.desc+" "+x.city).toLocaleLowerCase("pt-BR").includes(q))&&within(x.date))}
+function render(){
+ const data=currentItems();$("#cards").innerHTML=data.length?data.map(card).join(""):'<div class="empty">Nenhum registro oficial corresponde aos filtros selecionados.</div>';
+ $("#openCount").textContent=cache.open.filter(x=>within(x.date)).length;$("#dueCount").textContent=cache.due.filter(x=>within(x.date)).length;
+ const all=[...cache.open,...cache.due];$("#savedCards").innerHTML=all.filter(x=>saved.has(x.id)).map(card).join("")||'<div class="empty">Você ainda não salvou oportunidades.</div>';renderCalendar();
+}
+function detail(encoded){
+ const id=decodeURIComponent(encoded),x=[...cache.open,...cache.due].find(y=>y.id===id);if(!x)return;
+ $("#detailBody").innerHTML=\`<span class="status">\${esc(x.status)}</span><h2>\${esc(x.title)}</h2><p class="value">\${esc(x.value)}</p><p>\${esc(x.desc)}</p><p class="meta"><b>Órgão:</b> \${esc(x.org)}<br><b>Local:</b> \${esc(x.city)} · \${esc(x.uf)}<br><b>\${x.kind==="open"?"Prazo de propostas":"Fim de vigência"}:</b> \${brDate(x.date)}</p><p><a href="\${x.url}" target="_blank" rel="noopener">Consultar no PNCP ↗</a></p><button onclick="toggleSave('\${encodeURIComponent(x.id)}');detail('\${encodeURIComponent(x.id)}')">\${saved.has(x.id)?"Remover dos favoritos":"Salvar nos favoritos"}</button>\`;
+ $("#detail").showModal();
+}
+function toggleSave(encoded){const id=decodeURIComponent(encoded);saved.has(id)?saved.delete(id):saved.add(id);localStorage.setItem("pncp_saved",JSON.stringify([...saved]));render()}
+function renderCalendar(){
+ const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);
+ $("#monthLabel").textContent=first.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+ let html=["D","S","T","Q","Q","S","S"].map(d=>\`<div>\${d}</div>\`).join("");
+ for(let i=0;i<first.getDay();i++)html+="<div></div>";
+ for(let d=1;d<=last.getDate();d++){const isoDay=\`\${y}-\${String(m+1).padStart(2,"0")}-\${String(d).padStart(2,"0")}\`,has=[...cache.open,...cache.due].some(x=>x.date===isoDay);html+=\`<button class="\${has?"has":""} \${selectedDay===isoDay?"selected":""}" onclick="pickDay('\${isoDay}')">\${d}</button>\`}
+ $("#calendar").innerHTML=html;
+}
+function pickDay(day){selectedDay=day;renderCalendar();const items=[...cache.open,...cache.due].filter(x=>x.date===day);$("#dayItems").innerHTML=\`<b>\${brDate(day)}</b>\`+(items.length?items.map(x=>\`<p>\${esc(x.title)} · \${x.kind==="open"?"Licitação":"Contrato a vencer"}</p>\`).join(""):"<p>Nenhuma oportunidade registrada nesta data.</p>")}
 $$(".tab").forEach(b=>b.onclick=()=>{$$(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.tab).classList.add("active")});
 $$(".kind").forEach(b=>b.onclick=()=>{$$(".kind").forEach(x=>x.classList.remove("active"));b.classList.add("active");kind=b.dataset.kind;render()});
-$("#searchBtn").onclick=render;$("#uf").onchange=render;$("#period").onchange=render;$("#closeDetail").onclick=()=>$("#detail").close();$("#prevMonth").onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$("#nextMonth").onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
+$("#searchBtn").onclick=render;$("#searchTerm").addEventListener("keydown",e=>{if(e.key==="Enter")render()});
+$("#uf").onchange=load;$("#period").onchange=render;$("#closeDetail").onclick=()=>$("#detail").close();
+$("#prevMonth").onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$("#nextMonth").onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
 $("#saveCompany").onclick=()=>{localStorage.setItem("pncp_company",$("#companyName").value);localStorage.setItem("pncp_terms",$("#companyTerms").value);alert("Preferências salvas neste aparelho.")};
-let co=localStorage.getItem("pncp_company"),te=localStorage.getItem("pncp_terms");if(co)$("#companyName").value=co;if(te)$("#companyTerms").value=te;
-$$("[data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");theme(localStorage.getItem("pncp_theme")||"system");render();
+const co=localStorage.getItem("pncp_company"),terms=localStorage.getItem("pncp_terms");if(co)$("#companyName").value=co;if(terms)$("#companyTerms").value=terms;
+$$("[data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");theme(localStorage.getItem("pncp_theme")||"system");
+render();load();setInterval(load,15*60*1000);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
