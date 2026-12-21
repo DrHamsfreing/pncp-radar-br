@@ -98,8 +98,8 @@ async function load(){
  const errors=[];
  if(results[0].status==="fulfilled")cache.open=results[0].value;else errors.push("Licitações: "+results[0].reason.message);
  if(results[1].status==="fulfilled")cache.due=results[1].value;else errors.push("Contratos: "+results[1].reason.message);
- if(errors.length){$("#sourceStatus").textContent="Consulta parcial. "+errors.join(" · ")+". Os resultados disponíveis continuam exibidos."}
- else $("#sourceStatus").textContent="Consulta concluída em "+new Date().toLocaleString("pt-BR")+". Contratos pesquisados por publicação nos últimos 365 dias; confira a cobertura no PNCP.";
+ if(errors.length){$("#sourceStatus").textContent="Consulta parcial. "+errors.join(" · ")+". Registros carregados: "+cache.open.length+" licitações e "+cache.due.length+" contratos."}
+ else $("#sourceStatus").textContent="Consulta concluída em "+new Date().toLocaleString("pt-BR")+". Encontrados: "+cache.open.length+" licitações abertas e "+cache.due.length+" contratos a vencer. Se algum total for zero, confira o estado e o período selecionados.";
  loading=false;render();
 }
 function card(x){return `<article class="opp"><div class="opphead"><span class="status">${esc(x.status)}</span><span class="value">${esc(x.value)}</span></div><h3>${esc(x.title)}</h3><div class="meta"><b>${esc(x.org)}</b><br>${esc(x.city)}${x.city&&x.uf?" · ":""}${esc(x.uf)}<br>${x.kind==="open"?"Prazo final de propostas":"Fim de vigência"}: ${brDate(x.date)}</div><div class="oppfoot"><button onclick="detail('${encodeURIComponent(x.id)}')">Ver oportunidade →</button><button onclick="toggleSave('${encodeURIComponent(x.id)}')">${saved.has(x.id)?"♥ Salvo":"♡ Favoritar"}</button></div></article>`}
