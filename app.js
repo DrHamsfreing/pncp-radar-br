@@ -1,16 +1,24 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const API="https://pncp.gov.br/api/consulta/v1";
 let kind="open",month=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDay=null,loading=false;
-const cache={open:[],due:[]};let saved;try{saved=new Set(JSON.parse(localStorage.getItem("pncp_saved")||"[]"))}catch{saved=new Set()}
+const cache={open:[],due:[]};
+function storageGet(k,fallback=""){try{return localStorage.getItem(k)??fallback}catch{return fallback}}
+function storageSet(k,v){try{localStorage.setItem(k,v)}catch{}}
+let saved;try{saved=new Set(JSON.parse(storageGet("pncp_saved","[]")))}catch{saved=new Set()}
 const UF_NAMES={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
-function theme(t){if(t==="system")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=t;localStorage.setItem("pncp_theme",t)}
+function theme(t){if(t==="system")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=t;storageSet("pncp_theme",t)}
 function iso(v){if(!v)return null;const s=String(v).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;if(/^\d{8}$/.test(s))return s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8);return null}
 function brDate(v){const d=iso(v);return d?new Date(d+"T12:00:00").toLocaleDateString("pt-BR"):"Não informado"}
 function dateParam(d){return d.toISOString().slice(0,10).replaceAll("-","")}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
 function money(v){if(v===null||v===undefined||v==="")return "Valor não informado";const n=Number(v);return Number.isFinite(n)?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):String(v)}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function listOf(j){if(Array.isArray(j))return j;const v=j?.data??j?.content??j?.resultado??j?.items??[];return Array.isArray(v)?v:(Array.isArray(v?.data)?v.data:[])}
+function listOf(j){
+ if(Array.isArray(j))return j;
+ const candidates=[j?.data,j?.content,j?.resultado,j?.items,j?.data?.data,j?.data?.content,j?.data?.items,j?.resultado?.itens];
+ for(const v of candidates)if(Array.isArray(v))return v;
+ return [];
+}
 async function request(path,params){const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")u.searchParams.set(k,String(v))});const r=await fetch(u,{headers:{Accept:"application/json"}});if(r.status===204)return {data:[],totalPaginas:0};if(!r.ok)throw new Error("PNCP HTTP "+r.status+" ("+path+")");return r.json()}
 async function pages(path,base,max=5){let out=[];for(let p=1;p<=max;p++){const j=await request(path,{...base,pagina:p,tamanhoPagina:50});const rows=listOf(j);out.push(...rows);const total=Number(j?.totalPaginas||j?.totalPages||1);if(!rows.length||p>=total)break}return out}
 function dateRange(){const now=new Date();now.setHours(0,0,0,0);return {now,end:addDays(now,Number($("#period").value||120))}}
@@ -19,14 +27,14 @@ function normalizeOpen(x){
  const ctrl=x.numeroControlePNCP||x.numeroControle||"";
  const unit=x.unidadeOrgao||x.unidadeAdministrativa||{};
  const org=x.orgaoEntidade?.razaoSocial||x.orgaoEntidade?.nome||x.nomeOrgao||"Órgão não informado";
- const uf=unit.uf||x.uf||"",city=unit.nomeMunicipio||x.municipioNome||"";
+ const uf=unit.ufSigla||unit.uf||x.ufSigla||x.uf||"",city=unit.municipioNome||unit.nomeMunicipio||x.municipioNome||"";
  const deadline=iso(x.dataEncerramentoProposta||x.dataFimRecebimentoPropostas||x.dataFinalProposta||x.dataHoraFimRecebimentoPropostas);
  return {id:"L-"+(ctrl||x.id||crypto.randomUUID()),kind:"open",title:x.objetoCompra||x.objeto||"Objeto não informado",org,city,uf,value:money(x.valorTotalEstimado||x.valorEstimadoTotal||x.valorTotalHomologado),date:deadline,status:"Recebendo propostas",desc:x.informacaoComplementar||"",url:"https://pncp.gov.br/app/editais",raw:x};
 }
 function normalizeDue(x){
  const unit=x.unidadeExecutora||x.unidadeOrgao||{};
  const org=x.orgaoEntidade?.razaoSocial||x.orgaoEntidade?.nome||x.nomeOrgao||"Órgão não informado";
- const uf=unit.uf||unit.localidade?.uf||x.uf||"",city=unit.nomeMunicipio||unit.localidade?.nomeMunicipio||x.municipioNome||"";
+ const uf=unit.ufSigla||unit.uf||unit.localidade?.ufSigla||unit.localidade?.uf||x.ufSigla||x.uf||"",city=unit.municipioNome||unit.nomeMunicipio||unit.localidade?.municipioNome||unit.localidade?.nomeMunicipio||x.municipioNome||"";
  const end=iso(x.dataVigenciaFim||x.dataFimVigencia);
  if(!end)return null;
  return {id:"C-"+(x.numeroControlePNCP||x.numeroContratoEmpenho||x.sequencialContrato||crypto.randomUUID()),kind:"due",title:x.objetoContrato||x.objeto||"Objeto do contrato não informado",org,city,uf,value:money(x.valorGlobal||x.valorInicial),date:end,status:"Fim de vigência informado",desc:"Contrato registrado no PNCP. Confira o instrumento original, os aditivos e a situação atual antes de tomar decisões comerciais.",url:"https://pncp.gov.br/app/contratos",raw:x};
@@ -69,7 +77,7 @@ function detail(encoded){
  $("#detailBody").innerHTML=`<span class="status">${esc(x.status)}</span><h2>${esc(x.title)}</h2><p class="value">${esc(x.value)}</p><p>${esc(x.desc)}</p><p class="meta"><b>Órgão:</b> ${esc(x.org)}<br><b>Local:</b> ${esc(x.city)} · ${esc(x.uf)}<br><b>${x.kind==="open"?"Prazo de propostas":"Fim de vigência"}:</b> ${brDate(x.date)}</p><p><a href="${x.url}" target="_blank" rel="noopener">Consultar no PNCP ↗</a></p><button onclick="toggleSave('${encodeURIComponent(x.id)}');detail('${encodeURIComponent(x.id)}')">${saved.has(x.id)?"Remover dos favoritos":"Salvar nos favoritos"}</button>`;
  $("#detail").showModal();
 }
-function toggleSave(encoded){const id=decodeURIComponent(encoded);saved.has(id)?saved.delete(id):saved.add(id);localStorage.setItem("pncp_saved",JSON.stringify([...saved]));render()}
+function toggleSave(encoded){const id=decodeURIComponent(encoded);saved.has(id)?saved.delete(id):saved.add(id);storageSet("pncp_saved",JSON.stringify([...saved]));render()}
 function renderCalendar(){
  const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);
  $("#monthLabel").textContent=first.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
@@ -84,9 +92,9 @@ $$(".kind").forEach(b=>b.onclick=()=>{$$(".kind").forEach(x=>x.classList.remove(
 $("#searchBtn").onclick=render;$("#searchTerm").addEventListener("keydown",e=>{if(e.key==="Enter")render()});
 $("#uf").onchange=load;$("#period").onchange=render;$("#closeDetail").onclick=()=>$("#detail").close();
 $("#prevMonth").onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$("#nextMonth").onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
-$("#saveCompany").onclick=()=>{localStorage.setItem("pncp_company",$("#companyName").value);localStorage.setItem("pncp_terms",$("#companyTerms").value);alert("Preferências salvas neste aparelho.")};
-const co=localStorage.getItem("pncp_company"),terms=localStorage.getItem("pncp_terms");if(co)$("#companyName").value=co;if(terms)$("#companyTerms").value=terms;
-$$("[data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");theme(localStorage.getItem("pncp_theme")||"system");
+$("#saveCompany").onclick=()=>{storageSet("pncp_company",$("#companyName").value);storageSet("pncp_terms",$("#companyTerms").value);alert("Preferências salvas neste aparelho.")};
+const co=storageGet("pncp_company"),terms=storageGet("pncp_terms");if(co)$("#companyName").value=co;if(terms)$("#companyTerms").value=terms;
+$$("[data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");theme(storageGet("pncp_theme","system")||"system");
 render();load();setInterval(load,15*60*1000);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
