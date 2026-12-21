@@ -33,35 +33,7 @@ function listOf(j,depth=0){
  }
  return [];
 }
-const API_REQUEST_GAP=4100;
-let apiRequestQueue=Promise.resolve(),lastApiRequestAt=0;
-function request(path,params){
- const task=apiRequestQueue.catch(()=>{}).then(async()=>{
-  const u=new URL(API+path);
-  Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")u.searchParams.set(k,String(v))});
-  const wait=Math.max(0,API_REQUEST_GAP-(Date.now()-lastApiRequestAt));
-  if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
-  lastApiRequestAt=Date.now();
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),70000);
-  let r;
-  try{r=await fetch(u,{headers:{Accept:"application/json"},signal:controller.signal})}
-  catch(e){
-   if(e.name==="AbortError")throw new Error("O PNCP demorou mais de 70 segundos para responder. Tente atualizar novamente.");
-   throw new Error("Falha de conexão com o PNCP: "+(e.message||"verifique a conexão"));
-  }finally{clearTimeout(timer)}
-  if(r.status===204)return {data:[],totalPaginas:0};
-  if(r.status===429)throw new Error("O PNCP limitou temporariamente as consultas (HTTP 429). Aguarde cerca de 1 minuto e atualize.");
-  if(!r.ok){
-   const body=await r.text().catch(()=>"");
-   throw new Error("PNCP HTTP "+r.status+" ("+path+")"+(body?" — "+body.slice(0,140):""));
-  }
-  const body=await r.text();
-  if(!body.trim())return {data:[],totalPaginas:0};
-  try{return JSON.parse(body)}catch{throw new Error("O PNCP respondeu em formato inesperado ("+path+").")}
- });
- apiRequestQueue=task.catch(()=>{});
- return task;
-}
+async function request(path,params){const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")u.searchParams.set(k,String(v))});const r=await fetch(u,{headers:{Accept:"application/json"}});if(r.status===204)return {data:[],totalPaginas:0};if(!r.ok)throw new Error("PNCP HTTP "+r.status+" ("+path+")");return r.json()}
 async function pages(path,base,max=20,pageSize=50){
  let out=[];
  for(let p=1;p<=max;p++){
@@ -80,7 +52,7 @@ function normalizeOpen(x){
  const org=x.orgaoEntidade?.razaoSocial||x.orgaoEntidade?.nome||x.nomeOrgao||"Órgão não informado";
  const uf=unit.ufSigla||unit.uf||x.ufSigla||x.uf||"",city=unit.municipioNome||unit.nomeMunicipio||x.municipioNome||"";
  const deadline=iso(x.dataEncerramentoProposta||x.dataFimRecebimentoPropostas||x.dataFinalProposta||x.dataHoraFimRecebimentoPropostas);
- return {id:"L-"+(ctrl||x.id||crypto.randomUUID()),kind:"open",title:x.objetoCompra||x.objeto||"Objeto não informado",org,city,uf,value:money(x.valorTotalEstimado||x.valorEstimadoTotal||x.valorTotalHomologado),date:deadline,status:"Recebendo propostas",desc:x.informacaoComplementar||"",url:"https://pncp.gov.br/app/editais"};
+ return {id:"L-"+(ctrl||x.id||crypto.randomUUID()),kind:"open",title:x.objetoCompra||x.objeto||"Objeto não informado",org,city,uf,value:money(x.valorTotalEstimado||x.valorEstimadoTotal||x.valorTotalHomologado),date:deadline,status:"Recebendo propostas",desc:x.informacaoComplementar||"",url:"https://pncp.gov.br/app/editais",raw:x};
 }
 function normalizeDue(x){
  const unit=x.unidadeExecutora||x.unidadeOrgao||{};
@@ -88,21 +60,21 @@ function normalizeDue(x){
  const uf=unit.ufSigla||unit.uf||unit.localidade?.ufSigla||unit.localidade?.uf||x.ufSigla||x.uf||"",city=unit.municipioNome||unit.nomeMunicipio||unit.localidade?.municipioNome||unit.localidade?.nomeMunicipio||x.municipioNome||"";
  const end=iso(x.dataVigenciaFim||x.dataFimVigencia);
  if(!end)return null;
- return {id:"C-"+(x.numeroControlePNCP||x.numeroContratoEmpenho||x.sequencialContrato||crypto.randomUUID()),kind:"due",title:x.objetoContrato||x.objeto||"Objeto do contrato não informado",org,city,uf,value:money(x.valorGlobal||x.valorInicial),date:end,status:"Fim de vigência informado",desc:"Contrato registrado no PNCP. Confira o instrumento original, os aditivos e a situação atual antes de tomar decisões comerciais.",url:"https://pncp.gov.br/app/contratos"};
+ return {id:"C-"+(x.numeroControlePNCP||x.numeroContratoEmpenho||x.sequencialContrato||crypto.randomUUID()),kind:"due",title:x.objetoContrato||x.objeto||"Objeto do contrato não informado",org,city,uf,value:money(x.valorGlobal||x.valorInicial),date:end,status:"Fim de vigência informado",desc:"Contrato registrado no PNCP. Confira o instrumento original, os aditivos e a situação atual antes de tomar decisões comerciais.",url:"https://pncp.gov.br/app/contratos",raw:x};
 }
 async function loadOpen(uf){
  const today=new Date(),end=addDays(today,180);
  const p={dataFinal:dateParam(end)};
  if(uf!=="TODOS")p.uf=uf;
- const rows=await pages("/contratacoes/proposta",p,3);
+ const rows=await pages("/contratacoes/proposta",p,20);
  return rows.map(normalizeOpen).filter(x=>x.date&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
 }
 async function loadDue(uf){
  // Combina publicação e atualização global: assim alcança contratos antigos que receberam aditivos/retificações recentes.
  const today=new Date(),from=addDays(today,-365),base={dataInicial:dateParam(from),dataFinal:dateParam(today)};
  const batches=await Promise.allSettled([
-  pages("/contratos",base,4,500),
-  pages("/contratos/atualizacao",base,4,500)
+  pages("/contratos",base,20,500),
+  pages("/contratos/atualizacao",base,20,500)
  ]);
  const rows=[];
  for(const b of batches)if(b.status==="fulfilled")rows.push(...b.value);
@@ -117,32 +89,17 @@ async function loadDue(uf){
  }
  return [...unique.values()].map(normalizeDue).filter(x=>x&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
 }
-function saveDataCache(){
- try{storageSet("pncp_data_cache",JSON.stringify({updatedAt:new Date().toISOString(),open:cache.open,due:cache.due}))}catch{}
-}
-function restoreDataCache(){
- try{
-  const savedData=JSON.parse(storageGet("pncp_data_cache","null"));
-  if(!savedData||!Array.isArray(savedData.open)||!Array.isArray(savedData.due))return;
-  cache.open=savedData.open;cache.due=savedData.due;
-  const when=savedData.updatedAt?new Date(savedData.updatedAt).toLocaleString("pt-BR"):"data anterior";
-  $("#sourceStatus").textContent="Exibindo consulta salva em "+when+". Atualizando a base oficial…";
- }catch{}
-}
 async function load(){
  if(loading)return;loading=true;
- $("#sourceStatus").textContent=cache.open.length||cache.due.length
-  ?"Atualizando dados do PNCP. Exibindo o último resultado salvo enquanto isso…"
-  :"Consultando a base oficial do PNCP…";
- if(!cache.open.length&&!cache.due.length)$("#cards").innerHTML='<div class="empty">Carregando registros oficiais…</div>';
+ $("#sourceStatus").textContent="Consultando a base oficial do PNCP…";
+ $("#cards").innerHTML='<div class="empty">Carregando registros oficiais…</div>';
  const uf=$("#uf").value;
  const results=await Promise.allSettled([loadOpen(uf),loadDue(uf)]);
  const errors=[];
  if(results[0].status==="fulfilled")cache.open=results[0].value;else errors.push("Licitações: "+results[0].reason.message);
  if(results[1].status==="fulfilled")cache.due=results[1].value;else errors.push("Contratos: "+results[1].reason.message);
  if(errors.length){$("#sourceStatus").textContent="Consulta parcial. "+errors.join(" · ")+". Registros carregados: "+cache.open.length+" licitações e "+cache.due.length+" contratos."}
- else $("#sourceStatus").textContent="Consulta concluída em "+new Date().toLocaleString("pt-BR")+". Encontrados: "+cache.open.length+" licitações abertas e "+cache.due.length+" contratos a vencer.";
- saveDataCache();
+ else $("#sourceStatus").textContent="Consulta concluída em "+new Date().toLocaleString("pt-BR")+". Encontrados: "+cache.open.length+" licitações abertas e "+cache.due.length+" contratos a vencer. Se algum total for zero, confira o estado e o período selecionados.";
  loading=false;render();
 }
 function card(x){return `<article class="opp"><div class="opphead"><span class="status">${esc(x.status)}</span><span class="value">${esc(x.value)}</span></div><h3>${esc(x.title)}</h3><div class="meta"><b>${esc(x.org)}</b><br>${esc(x.city)}${x.city&&x.uf?" · ":""}${esc(x.uf)}<br>${x.kind==="open"?"Prazo final de propostas":"Fim de vigência"}: ${brDate(x.date)}</div><div class="oppfoot"><button onclick="detail('${encodeURIComponent(x.id)}')">Ver oportunidade →</button><button onclick="toggleSave('${encodeURIComponent(x.id)}')">${saved.has(x.id)?"♥ Salvo":"♡ Favoritar"}</button></div></article>`}
@@ -194,7 +151,7 @@ $("#prevMonth").onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()
 $("#saveCompany").onclick=()=>{storageSet("pncp_company",$("#companyName").value);storageSet("pncp_terms",$("#companyTerms").value);alert("Preferências salvas neste aparelho.")};
 const co=storageGet("pncp_company"),terms=storageGet("pncp_terms");if(co)$("#companyName").value=co;if(terms)$("#companyTerms").value=terms;
 document.querySelectorAll(".themechoices [data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme==="dark"?"black":b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.body.classList.contains("theme-dark")?"light":"dark");theme(storageGet("pncp_theme","light")==="black"||storageGet("pncp_theme","light")==="dark"?"black":"light");
-restoreDataCache();render();load();setInterval(load,30*60*1000);
+render();load();setInterval(load,15*60*1000);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
 window.addEventListener("error",e=>{const el=document.querySelector("#sourceStatus");if(el)el.textContent="Falha ao executar o aplicativo: "+(e.message||"erro JavaScript")+". Recarregue a página."});
