@@ -117,7 +117,6 @@ async function loadDue(uf){
  }
  return [...unique.values()].map(normalizeDue).filter(x=>x&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
 }
-async 
 function saveDataCache(){
  try{storageSet("pncp_data_cache",JSON.stringify({updatedAt:new Date().toISOString(),open:cache.open,due:cache.due}))}catch{}
 }
