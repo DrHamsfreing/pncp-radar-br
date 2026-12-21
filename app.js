@@ -22,10 +22,15 @@ function dateParam(d){return d.toISOString().slice(0,10).replaceAll("-","")}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
 function money(v){if(v===null||v===undefined||v==="")return "Valor não informado";const n=Number(v);return Number.isFinite(n)?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):String(v)}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function listOf(j){
+function listOf(j,depth=0){
  if(Array.isArray(j))return j;
- const candidates=[j?.data,j?.content,j?.resultado,j?.items,j?.data?.data,j?.data?.content,j?.data?.items,j?.resultado?.itens];
- for(const v of candidates)if(Array.isArray(v))return v;
+ if(!j||typeof j!=="object"||depth>4)return [];
+ const keys=["data","content","resultado","items","registros","contratos","contratacoes","lista","itens"];
+ for(const key of keys){
+  const v=j[key];
+  if(Array.isArray(v))return v;
+  if(v&&typeof v==="object"){const found=listOf(v,depth+1);if(found.length)return found;}
+ }
  return [];
 }
 async function request(path,params){const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")u.searchParams.set(k,String(v))});const r=await fetch(u,{headers:{Accept:"application/json"}});if(r.status===204)return {data:[],totalPaginas:0};if(!r.ok)throw new Error("PNCP HTTP "+r.status+" ("+path+")");return r.json()}
