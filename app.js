@@ -7,7 +7,7 @@ function storageSet(k,v){try{localStorage.setItem(k,v)}catch{}}
 let saved;try{saved=new Set(JSON.parse(storageGet("pncp_saved","[]")))}catch{saved=new Set()}
 const UF_NAMES={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
 function theme(t){
- const dark=t==="dark";
+ const dark=t==="dark"||t==="black";
  document.documentElement.dataset.theme=dark?"dark":"light";
  document.documentElement.style.colorScheme=dark?"dark":"light";
  document.body.classList.toggle("theme-dark",dark);
@@ -29,7 +29,16 @@ function listOf(j){
  return [];
 }
 async function request(path,params){const u=new URL(API+path);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")u.searchParams.set(k,String(v))});const r=await fetch(u,{headers:{Accept:"application/json"}});if(r.status===204)return {data:[],totalPaginas:0};if(!r.ok)throw new Error("PNCP HTTP "+r.status+" ("+path+")");return r.json()}
-async function pages(path,base,max=5){let out=[];for(let p=1;p<=max;p++){const j=await request(path,{...base,pagina:p,tamanhoPagina:50});const rows=listOf(j);out.push(...rows);const total=Number(j?.totalPaginas||j?.totalPages||1);if(!rows.length||p>=total)break}return out}
+async function pages(path,base,max=20){
+ let out=[];
+ for(let p=1;p<=max;p++){
+  const j=await request(path,{...base,pagina:p,tamanhoPagina:50});
+  const rows=listOf(j);out.push(...rows);
+  const total=Number(j?.totalPaginas??j?.totalPages??j?.data?.totalPaginas??j?.data?.totalPages??1);
+  if(!rows.length||p>=total)break;
+ }
+ return out;
+}
 function dateRange(){const now=new Date();now.setHours(0,0,0,0);return {now,end:addDays(now,Number($("#period").value||120))}}
 function within(d){if(!d)return false;const {now,end}=dateRange(),v=new Date(d+"T12:00:00");return v>=now&&v<=end}
 function normalizeOpen(x){
@@ -52,13 +61,13 @@ async function loadOpen(uf){
  const today=new Date(),end=addDays(today,180);
  const p={dataFinal:dateParam(end)};
  if(uf!=="TODOS")p.uf=uf;
- const rows=await pages("/contratacoes/proposta",p,6);
+ const rows=await pages("/contratacoes/proposta",p,20);
  return rows.map(normalizeOpen).filter(x=>x.date&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
 }
 async function loadDue(uf){
  // A consulta de contratos é feita por data de publicação; o término da vigência é validado no registro.
  const today=new Date(),from=addDays(today,-365);
- const rows=await pages("/contratos",{dataInicial:dateParam(from),dataFinal:dateParam(today)},8);
+ const rows=await pages("/contratos",{dataInicial:dateParam(from),dataFinal:dateParam(today)},20);
  return rows.map(normalizeDue).filter(x=>x&&within(x.date)&&(!uf||uf==="TODOS"||x.uf===uf));
 }
 async function load(){
@@ -75,9 +84,20 @@ async function load(){
  loading=false;render();
 }
 function card(x){return `<article class="opp"><div class="opphead"><span class="status">${esc(x.status)}</span><span class="value">${esc(x.value)}</span></div><h3>${esc(x.title)}</h3><div class="meta"><b>${esc(x.org)}</b><br>${esc(x.city)}${x.city&&x.uf?" · ":""}${esc(x.uf)}<br>${x.kind==="open"?"Prazo final de propostas":"Fim de vigência"}: ${brDate(x.date)}</div><div class="oppfoot"><button onclick="detail('${encodeURIComponent(x.id)}')">Ver oportunidade →</button><button onclick="toggleSave('${encodeURIComponent(x.id)}')">${saved.has(x.id)?"♥ Salvo":"♡ Favoritar"}</button></div></article>`}
-function currentItems(){const q=$("#searchTerm").value.trim().toLocaleLowerCase("pt-BR");return (cache[kind]||[]).filter(x=>(!q||(x.title+" "+x.org+" "+x.desc+" "+x.city).toLocaleLowerCase("pt-BR").includes(q))&&within(x.date))}
+function searchItems(){
+ const terms=$("#searchTerm").value.trim().toLocaleLowerCase("pt-BR").split(/[;,]+/).map(x=>x.trim()).filter(Boolean);
+ return [...cache.open,...cache.due].filter(x=>{
+  const hay=(x.title+" "+x.org+" "+x.desc+" "+x.city+" "+x.uf).toLocaleLowerCase("pt-BR");
+  return (!terms.length||terms.some(term=>hay.includes(term)))&&within(x.date);
+ });
+}
+function currentItems(){return (cache[kind]||[]).filter(x=>within(x.date))}
 function render(){
- const data=currentItems();$("#cards").innerHTML=data.length?data.map(card).join(""):'<div class="empty">Nenhum registro oficial corresponde aos filtros selecionados.</div>';
+ const data=currentItems();
+ $("#cards").innerHTML=data.length?data.map(card).join(""):'<div class="empty">Nenhum registro oficial corresponde aos filtros selecionados.</div>';
+ const found=searchItems();
+ $("#searchCount").textContent=found.length+" oportunidade(s) encontradas";
+ $("#searchCards").innerHTML=found.length?found.map(card).join(""):'<div class="empty">Nenhum resultado para essas palavras-chave. Tente outro termo ou amplie o período/estado.</div>';
  $("#openCount").textContent=cache.open.filter(x=>within(x.date)).length;$("#dueCount").textContent=cache.due.filter(x=>within(x.date)).length;
  const all=[...cache.open,...cache.due];$("#savedCards").innerHTML=all.filter(x=>saved.has(x.id)).map(card).join("")||'<div class="empty">Você ainda não salvou oportunidades.</div>';renderCalendar();
 }
@@ -98,12 +118,20 @@ function renderCalendar(){
 function pickDay(day){selectedDay=day;renderCalendar();const items=[...cache.open,...cache.due].filter(x=>x.date===day);$("#dayItems").innerHTML=`<b>${brDate(day)}</b>`+(items.length?items.map(x=>`<p>${esc(x.title)} · ${x.kind==="open"?"Licitação":"Contrato a vencer"}</p>`).join(""):"<p>Nenhuma oportunidade registrada nesta data.</p>")}
 $$(".tab").forEach(b=>b.onclick=()=>{$$(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.tab).classList.add("active")});
 $$(".kind").forEach(b=>b.onclick=()=>{$$(".kind").forEach(x=>x.classList.remove("active"));b.classList.add("active");kind=b.dataset.kind;render()});
-$("#searchBtn").onclick=render;$("#searchTerm").addEventListener("keydown",e=>{if(e.key==="Enter")render()});
+function openKeywordSearch(){
+ $(".tab,.panel").forEach(x=>x.classList.remove("active"));
+ const tab=$('.tab[data-tab="busca"]'),panel=$("#busca");
+ if(tab)tab.classList.add("active");if(panel)panel.classList.add("active");
+ render();
+ if(!cache.open.length&&!cache.due.length)load();
+}
+$("#searchBtn").onclick=openKeywordSearch;
+$("#searchTerm").addEventListener("keydown",e=>{if(e.key==="Enter")openKeywordSearch()});
 $("#uf").onchange=load;$("#period").onchange=render;$("#closeDetail").onclick=()=>$("#detail").close();
 $("#prevMonth").onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$("#nextMonth").onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
 $("#saveCompany").onclick=()=>{storageSet("pncp_company",$("#companyName").value);storageSet("pncp_terms",$("#companyTerms").value);alert("Preferências salvas neste aparelho.")};
 const co=storageGet("pncp_company"),terms=storageGet("pncp_terms");if(co)$("#companyName").value=co;if(terms)$("#companyTerms").value=terms;
-$$("[data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.body.classList.contains("theme-dark")?"light":"dark");theme(storageGet("pncp_theme","light")==="dark"?"dark":"light");
+$("[data-theme]").forEach(b=>b.onclick=()=>theme(b.dataset.theme==="dark"?"black":b.dataset.theme));$("#themeBtn").onclick=()=>theme(document.body.classList.contains("theme-dark")?"light":"dark");theme(storageGet("pncp_theme","light")==="black"||storageGet("pncp_theme","light")==="dark"?"black":"light");
 render();load();setInterval(load,15*60*1000);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
