@@ -31,3 +31,6 @@
 .search-results[hidden]{display:none}
 .search-results .sectionhead{margin-bottom:10px}
 @media(max-width:700px){.search-hero{gap:7px}.search-hero input{padding:12px 10px;font-size:13px}.search-hero .primary{padding:11px 13px;white-space:nowrap}}
+
+/* Busca: atalho persistente para reiniciar sem percorrer a lista. */
+.new-search-btn{position:sticky;top:82px;z-index:4;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--green);font-weight:750;padding:10px 13px;cursor:pointer;box-shadow:0 4px 16px #0002;white-space:nowrap}.new-search-btn:first-letter{font-size:20px}@media(max-width:700px){.search-results .sectionhead{align-items:center}.new-search-btn{padding:9px 10px;font-size:12px}}
