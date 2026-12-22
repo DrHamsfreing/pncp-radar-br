@@ -1,0 +1,4 @@
+project_id = "lanceo"
+
+[functions.analyze-edital]
+verify_jwt = true
