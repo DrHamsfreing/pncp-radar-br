@@ -103,18 +103,29 @@ async function analyzeEdict(event){
  const status=$("#edictAnalysisStatus"),button=$("#analyzeEdictBtn"),result=$("#edictAnalysisResult"),output=$("#edictAnalysisText");
  if(!file){status.textContent="Selecione um arquivo PDF.";return}
  if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){status.textContent="Envie um arquivo PDF.";return}
- if(file.size>12*1024*1024){status.textContent="O PDF deve ter no máximo 12 MB nesta versão.";return}
+ if(file.size>20*1024*1024){status.textContent="O PDF deve ter no máximo 20 MB.";return}
  if(!lanceoSupabase||!lanceoCompanyId){status.textContent="Sua sessão não está pronta. Entre novamente.";return}
- button.disabled=true;status.textContent="Lendo o PDF e preparando a análise segura…";result.hidden=true;output.textContent="";
+ if(!documentCanManage()){status.textContent="Seu perfil precisa ser proprietário ou administrador para enviar um edital para análise.";return}
+ button.disabled=true;status.classList.remove("error");status.textContent="Enviando o PDF para a área privada da empresa…";result.hidden=true;output.textContent="";
+ const fileId=crypto.randomUUID(),safeName=file.name.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120);
+ const storagePath=lanceoCompanyId+"/ai-analysis/"+fileId+"/"+safeName;
+ let uploaded=false;
  try{
-  const fileData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Não foi possível ler o PDF."));reader.readAsDataURL(file)});
+  const {error:uploadError}=await lanceoSupabase.storage.from("lanceo-documents").upload(storagePath,file,{cacheControl:"60",upsert:false,contentType:"application/pdf"});
+  if(uploadError)throw new Error("Não foi possível enviar o PDF para a área privada: "+uploadError.message);
+  uploaded=true;
+  const {data:signed,error:signedError}=await lanceoSupabase.storage.from("lanceo-documents").createSignedUrl(storagePath,300);
+  if(signedError||!signed?.signedUrl)throw new Error("Não foi possível preparar o acesso temporário ao PDF.");
   status.textContent="A IA está analisando o edital. Documentos extensos podem levar alguns minutos…";
-  const {data,error}=await lanceoSupabase.functions.invoke("analyze-edital",{body:{filename:file.name,fileData,question:$("#edictQuestion").value.trim()}});
+  const {data,error}=await lanceoSupabase.functions.invoke("analyze-edital",{body:{filename:file.name,fileUrl:signed.signedUrl,companyId:lanceoCompanyId,question:$("#edictQuestion").value.trim()}});
   if(error)throw new Error(error.message||"Não foi possível concluir a análise.");
   if(!data?.analysis)throw new Error(data?.error||"A análise não retornou conteúdo.");
-  output.textContent=data.analysis;result.hidden=false;status.textContent="Análise concluída. Confira as páginas citadas no documento original.";
- }catch(error){status.textContent="Não foi possível analisar o edital: "+(error.message||"erro inesperado")+". Se o serviço de IA ainda não foi configurado, será necessário concluir essa ativação no Supabase.";status.classList.add("error")}
- finally{button.disabled=false}
+  output.textContent=data.analysis;result.hidden=false;status.textContent="Análise concluída. O PDF temporário será removido. Confira as páginas citadas no documento original.";
+ }catch(error){status.textContent="Não foi possível analisar o edital: "+(error.message||"erro inesperado");status.classList.add("error")}
+ finally{
+  if(uploaded){const {error:removeError}=await lanceoSupabase.storage.from("lanceo-documents").remove([storagePath]);if(removeError)status.textContent+=" Atenção: não foi possível remover o PDF temporário automaticamente."}
+  button.disabled=false;
+ }
 }
 function initEdictAnalysis(){
  $("#edictAnalysisForm").addEventListener("submit",analyzeEdict);
