@@ -115,7 +115,7 @@ async function loadLanceoWorkspace(user){
   if(profileError)throw new Error("Não foi possível carregar o perfil empresarial: "+profileError.message);
   $("#workspaceIdentity").textContent=company.name+" · "+lanceoCompanyRole;
   $("#companyName").value=company.name||"";
-  const canManageDocs=documentCanManage();$("#documentForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!canManageDocs);$("#documentPermission").textContent=canManageDocs?"Cadastre certidões, licenças e outros documentos. Arquivos são armazenados em área privada da empresa.":"Seu perfil pode consultar documentos; somente proprietários e administradores podem cadastrar ou excluir.");
+  const canManageDocs=documentCanManage();$("#documentForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!canManageDocs);$("#documentPermission").textContent=canManageDocs?"Cadastre certidões, licenças e outros documentos. Arquivos são armazenados em área privada da empresa.":"Seu perfil pode consultar documentos; somente proprietários e administradores podem cadastrar ou excluir.";
   $("#companyName").readOnly=true;
   $("#companyTerms").value=profile?.products_services||"";
   $("#companyTerms").dataset.companyDescription=profile?.company_description||"";
