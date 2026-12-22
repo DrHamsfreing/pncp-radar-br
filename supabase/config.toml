@@ -2,3 +2,6 @@ project_id = "lanceo"
 
 [functions.analyze-edital]
 verify_jwt = true
+
+[functions.compras-proxy]
+verify_jwt = true
