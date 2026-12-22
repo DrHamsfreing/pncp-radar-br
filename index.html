@@ -67,5 +67,23 @@
 <dialog id="detail"><div class="dialoghead"><b>Detalhes</b><button id="closeDetail" class="iconbtn" type="button">×</button></div><div id="detailBody"></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
-<script src="app.js?v=32" defer></script>
+<script>
+(function(){
+  var status=document.getElementById("authStatus");
+  if(status) status.textContent="Carregando sistema de autenticação…";
+  window.addEventListener("error",function(event){
+    if(!status)return;
+    var message=event.message||"Falha ao executar um arquivo JavaScript.";
+    status.textContent="Erro de JavaScript: "+message;
+    status.classList.add("error");
+  });
+  window.addEventListener("unhandledrejection",function(event){
+    if(!status)return;
+    var reason=event.reason&&event.reason.message?event.reason.message:String(event.reason||"erro inesperado");
+    status.textContent="Falha inesperada: "+reason;
+    status.classList.add("error");
+  });
+})();
+</script>
+<script src="app.js?v=33" defer onerror="var s=document.getElementById('authStatus');if(s){s.textContent='Não foi possível carregar app.js. Verifique a conexão e atualize.';s.classList.add('error')}"></script>
 </body></html>
