@@ -7,7 +7,7 @@
 <title>LANCEO — Inteligência em Negócios Públicos</title><link rel="stylesheet" href="styles.css?v=30">
 </head>
 <body>
-<div id="authGate" class="authgate"><form id="authForm" class="authcard"><div class="eyebrow">ACESSO SEGURO</div><h1>LANCEO</h1><p>Entre para acessar o ambiente da sua empresa.</p><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="username" required value="lanceobr@gmail.com"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" required placeholder="Sua senha"><button id="authSubmit" class="primary" type="submit">Entrar</button><p id="authStatus" class="notice" role="status" aria-live="polite">Conexão segura com Supabase.</p></form></div>
+<div id="authGate" class="authgate auth-checking"><form id="authForm" class="authcard"><div class="eyebrow">ACESSO SEGURO</div><h1>LANCEO</h1><p>Entre para acessar o ambiente da sua empresa.</p><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="username" required value="lanceobr@gmail.com"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" required placeholder="Sua senha"><button id="authSubmit" class="primary" type="submit">Entrar</button><p id="authStatus" class="notice" role="status" aria-live="polite">Conexão segura com Supabase.</p></form></div>
 <header class="topbar"><div class="brand-area"><a class="brand" href="#" aria-label="LANCEO início"><img class="brandmark" src="icon.svg" alt=""><span><b>LANCEO</b><small>Inteligência em negócios públicos</small></span></a><div id="workspaceIdentity" class="workspace-identity" aria-live="polite"></div></div><div class="top-actions"><button id="signOutBtn" class="textbtn" type="button">Sair</button><button id="themeBtn" class="iconbtn" type="button" aria-label="Alternar tema">☼</button></div></header>
 <main>
 <section class="hero">
@@ -85,5 +85,5 @@
   });
 })();
 </script>
-<script src="app.js?v=35" defer onerror="var s=document.getElementById('authStatus');if(s){s.textContent='Não foi possível carregar app.js. Verifique a conexão e atualize.';s.classList.add('error')}"></script>
+<script src="app.js?v=36" defer onerror="var s=document.getElementById('authStatus');if(s){s.textContent='Não foi possível carregar app.js. Verifique a conexão e atualize.';s.classList.add('error')}"></script>
 </body></html>
