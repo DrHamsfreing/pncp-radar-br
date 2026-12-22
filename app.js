@@ -144,8 +144,8 @@ async function initAuth(){
   });
   $("#signOutBtn").addEventListener("click",async()=>{await lanceoSupabase.auth.signOut();$("#authGate").classList.remove("hidden");$("#workspaceIdentity").textContent="";location.reload()});
   const {data,error}=await lanceoSupabase.auth.getSession();
-  if(error){authMessage("Erro ao recuperar sessão: "+error.message,true);return}
-  if(data.session){try{await loadLanceoWorkspace(data.session.user)}catch(err){authMessage("Sessão recuperada, mas houve um problema ao abrir sua empresa: "+err.message,true)}}
+  if(error){$("#authGate").classList.remove("auth-checking");authMessage("Erro ao recuperar sessão: "+error.message,true);return}
+  if(data.session){try{await loadLanceoWorkspace(data.session.user)}catch(err){$("#authGate").classList.remove("auth-checking");authMessage("Sessão recuperada, mas houve um problema ao abrir sua empresa: "+err.message,true)}}else{$("#authGate").classList.remove("auth-checking")}
 }
 document.addEventListener("DOMContentLoaded",()=>{initAuth().catch(error=>authMessage("Falha ao inicializar o login: "+(error?.message||"erro inesperado"),true))});
 window.addEventListener("error",e=>{const s=$("#sourceStatus");if(s)s.textContent="Erro ao executar a interface: "+e.message});
