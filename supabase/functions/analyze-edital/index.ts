@@ -54,12 +54,24 @@ serve(async (request) => {
 
     const body = await request.json();
     const filename = String(body.filename || "edital.pdf").slice(0, 180);
-    const fileData = String(body.fileData || "");
+    const fileUrl = String(body.fileUrl || "");
+    const companyId = String(body.companyId || "");
     const question = String(body.question || "").slice(0, 1200);
-    if (!filename.toLowerCase().endsWith(".pdf") || !fileData.startsWith("data:application/pdf;base64,")) {
-      return json({ error: "Envie um arquivo PDF válido." }, 400);
+    const membershipsResponse = await fetch(
+      supabaseUrl + "/rest/v1/company_members?select=company_id,role&user_id=eq." + encodeURIComponent(user.id) + "&company_id=eq." + encodeURIComponent(companyId) + "&limit=1",
+      { headers: { apikey: publishableKey, Authorization: "Bearer " + token } },
+    );
+    if (!membershipsResponse.ok) return json({ error: "Não foi possível validar o vínculo com a empresa." }, 403);
+    const companyMemberships = await membershipsResponse.json();
+    if (!Array.isArray(companyMemberships) || !companyMemberships.some((m: any) => ["owner", "admin"].includes(m.role))) {
+      return json({ error: "Somente proprietários e administradores podem analisar editais nesta versão." }, 403);
     }
-    if (fileData.length > 17_000_000) return json({ error: "PDF muito grande. O limite é 12 MB." }, 413);
+    let parsedFileUrl: URL;
+    try { parsedFileUrl = new URL(fileUrl); } catch { return json({ error: "Arquivo temporário inválido." }, 400); }
+    const expectedPrefix = "/storage/v1/object/sign/lanceo-documents/" + companyId + "/ai-analysis/";
+    if (parsedFileUrl.origin !== new URL(supabaseUrl).origin || !parsedFileUrl.pathname.startsWith(expectedPrefix) || !filename.toLowerCase().endsWith(".pdf")) {
+      return json({ error: "O arquivo não pertence à área privada desta empresa ou não é um PDF." }, 400);
+    }
 
     const prompt = `Você é o LANCEO INTELIGÊNCIA, assistente especializado em explicar editais de licitações públicas brasileiras para empresários, inclusive iniciantes. Leia o edital e seus anexos com atenção e escreva em português brasileiro claro, sem juridiquês desnecessário.
 
@@ -93,7 +105,7 @@ Pergunta adicional do usuário: ${question || "Nenhuma. Faça a análise complet
         input: [{
           role: "user",
           content: [
-            { type: "input_file", filename, file_data: fileData, detail: "high" },
+            { type: "input_file", filename, file_url: fileUrl, detail: "high" },
             { type: "input_text", text: prompt },
           ],
         }],
