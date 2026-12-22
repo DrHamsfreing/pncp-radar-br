@@ -34,7 +34,7 @@ serve(async (request) => {
 
     const upstream = new URL("https://dadosabertos.compras.gov.br/modulo-contratacoes/1_consultarContratacoes_PNCP_14133");
     upstream.search = params.toString();
-    const response = await fetch(upstream, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(25000) });
+    const response = await fetch(upstream, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(55000) });
     const raw = await response.text();
     if (!response.ok) return json({ error: "API oficial do Compras.gov.br respondeu HTTP " + response.status, upstreamStatus: response.status }, 502);
     let data;
