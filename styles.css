@@ -51,3 +51,11 @@
 
 /* Evita exibir a tela de login enquanto o Supabase restaura a sessão persistida. */
 .authgate.auth-checking{visibility:hidden}
+
+/* LANCEO Inteligência — leitor de editais */
+.ai-intro{background:linear-gradient(135deg,var(--green2),var(--surface));border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+.ai-intro h3{margin:0 0 6px;font-size:19px}.ai-intro p{margin:0;color:var(--muted);max-width:760px}
+.ai-form{max-width:760px}.ai-form input[type=file]{width:100%;background:var(--surface2);border:1px dashed var(--line);border-radius:10px;padding:13px;color:var(--text)}
+.ai-form textarea{width:100%;resize:vertical}.ai-form .primary{justify-self:start}
+.ai-result{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:18px}
+.ai-output{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 system-ui,sans-serif;color:var(--text);margin:0;padding:18px;background:var(--surface2);border-radius:12px;max-height:70vh;overflow:auto}
