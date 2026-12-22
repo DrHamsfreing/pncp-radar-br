@@ -131,8 +131,10 @@ async function saveBusinessProfile(){
   $("#sourceStatus").textContent=error?"Não foi possível salvar no banco: "+error.message:"Perfil empresarial salvo no Supabase.";
 }
 async function initAuth(){
+  authMessage("Inicializando autenticação…");
   if(!window.supabase||!window.LANCEO_SUPABASE_URL||!window.LANCEO_SUPABASE_PUBLISHABLE_KEY){authMessage("Não foi possível carregar o cliente Supabase. Atualize a página.",true);return}
   lanceoSupabase=window.supabase.createClient(window.LANCEO_SUPABASE_URL,window.LANCEO_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  authMessage("Cliente Supabase inicializado. Aguardando autenticação.");
   $("#authForm").addEventListener("submit",async e=>{
     e.preventDefault();const submit=$("#authSubmit");submit.disabled=true;authMessage("Autenticando…");
     const {data,error}=await lanceoSupabase.auth.signInWithPassword({email:$("#authEmail").value.trim(),password:$("#authPassword").value});
@@ -145,6 +147,6 @@ async function initAuth(){
   if(error){authMessage("Erro ao recuperar sessão: "+error.message,true);return}
   if(data.session){try{await loadLanceoWorkspace(data.session.user)}catch(err){authMessage(err.message,true);await lanceoSupabase.auth.signOut()}}
 }
-document.addEventListener("DOMContentLoaded",initAuth);
+document.addEventListener("DOMContentLoaded",()=>{initAuth().catch(error=>authMessage("Falha ao inicializar o login: "+(error?.message||"erro inesperado"),true))});
 window.addEventListener("error",e=>{const s=$("#sourceStatus");if(s)s.textContent="Erro ao executar a interface: "+e.message});
 })();
