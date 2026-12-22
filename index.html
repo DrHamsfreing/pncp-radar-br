@@ -19,7 +19,7 @@
 <button id="refreshBtn" class="primary" type="button">Atualizar radar</button>
 </div></section>
 <section class="metrics"><article><span>Licitações abertas</span><strong id="openCount">—</strong><small>Recebendo propostas</small></article><article><span>Dispensas eletrônicas</span><strong id="dispensaCount">—</strong><small>Recebendo propostas</small></article><article><span>Contratos a vencer</span><strong id="dueCount">—</strong><small>Fim de vigência informado</small></article></section>
-<nav class="tabs" aria-label="Navegação principal"><button class="tab active" data-tab="radar" type="button">Radar</button><button class="tab" data-tab="agenda" type="button">Agenda</button><button class="tab" data-tab="saved" type="button">Favoritos</button><button class="tab" data-tab="company" type="button">Minha empresa</button><button class="tab" data-tab="documents" type="button">Documentos</button></nav>
+<nav class="tabs" aria-label="Navegação principal"><button class="tab active" data-tab="radar" type="button">Radar</button><button class="tab" data-tab="agenda" type="button">Agenda</button><button class="tab" data-tab="saved" type="button">Favoritos</button><button class="tab" data-tab="company" type="button">Minha empresa</button><button class="tab" data-tab="documents" type="button">Documentos</button><button class="tab" data-tab="intelligence" type="button">LANCEO Inteligência</button></nav>
 <section id="radar" class="panel active">
 <div id="radarDefaultContent">
 <div class="sectionhead"><div><div class="eyebrow">ACOMPANHAMENTO</div><h2>Oportunidades</h2></div><span class="source">FONTE: PNCP</span></div>
@@ -61,6 +61,24 @@
   </div>
   <div class="sectionhead document-list-head"><div><div class="eyebrow">ACERVO DA EMPRESA</div><h2>Documentos cadastrados</h2></div><label class="document-filter">Situação<select id="documentFilter"><option value="todos">Todas</option><option value="em_dia">Em dia</option><option value="proximo_vencimento">Próximos do vencimento</option><option value="vence_hoje">Vence hoje</option><option value="vencido">Vencidos</option><option value="sem_vencimento">Sem vencimento</option></select></label></div>
   <div id="documentsList" class="document-list"><div class="empty">Abra esta seção para consultar os documentos.</div></div>
+</section>
+<section id="intelligence" class="panel">
+  <div class="sectionhead"><div><div class="eyebrow">LANCEO INTELIGÊNCIA</div><h2>Leitor inteligente de editais</h2></div><span class="source">ANÁLISE COM IA</span></div>
+  <div class="ai-intro"><h3>Entenda o edital sem ficar preso ao juridiquês.</h3><p>Envie o edital em PDF. A IA vai explicar o objeto, os requisitos, os documentos, os prazos e os pontos de atenção, sempre que possível indicando as páginas de origem.</p></div>
+  <form id="edictAnalysisForm" class="formcard ai-form">
+    <label for="edictFile">Selecione o edital em PDF</label>
+    <input id="edictFile" type="file" accept="application/pdf,.pdf" required>
+    <p class="muted">Nesta primeira versão: PDF de até 12 MB. O arquivo será enviado para análise e não será salvo automaticamente na Central de Documentos.</p>
+    <label for="edictQuestion">O que você gostaria de entender? (opcional)</label>
+    <textarea id="edictQuestion" rows="3" maxlength="1200" placeholder="Ex.: Minha empresa é pequena. Quais requisitos devo observar?"></textarea>
+    <button id="analyzeEdictBtn" class="primary" type="submit">Analisar edital com IA</button>
+    <p id="edictAnalysisStatus" class="notice" role="status" aria-live="polite"></p>
+  </form>
+  <section id="edictAnalysisResult" class="ai-result" hidden>
+    <div class="sectionhead"><div><div class="eyebrow">RESULTADO DA ANÁLISE</div><h3>Seu edital explicado</h3></div><button id="copyEdictAnalysis" class="textbtn" type="button">Copiar análise</button></div>
+    <pre id="edictAnalysisText" class="ai-output"></pre>
+    <p class="muted">A análise é um apoio à leitura, não substitui a conferência do edital original nem orientação jurídica ou especializada. Confira especialmente prazos, retificações e anexos.</p>
+  </section>
 </section>
 </main>
 <footer><b>LANCEO</b><p>Dados consultados na API pública do Portal Nacional de Contratações Públicas. Contratos são localizados por publicação e atualização no período consultado e filtrados pela data de fim de vigência disponível. A API não oferece, nesta consulta, um índice completo de todos os contratos vigentes; confirme sempre o contrato e seus aditivos no PNCP.</p><a href="https://pncp.gov.br" target="_blank" rel="noopener">Abrir PNCP oficial ↗</a></footer>
