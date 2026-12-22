@@ -36,3 +36,9 @@
 .new-search-btn{position:sticky;top:82px;z-index:4;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--green);font-weight:750;padding:10px 13px;cursor:pointer;box-shadow:0 4px 16px #0002;white-space:nowrap}.new-search-btn:first-letter{font-size:20px}@media(max-width:700px){.search-results .sectionhead{align-items:center}.new-search-btn{padding:9px 10px;font-size:12px}}
 
 #radarDefaultContent[hidden],#inlineSearchResults[hidden]{display:none!important}
+
+/* Estados independentes das consultas do Radar e três indicadores equilibrados. */
+.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.load-states{display:flex;flex-wrap:wrap;gap:8px;margin:-5px 0 14px}
+.load-states span{font-size:11px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:5px 9px}
+@media(max-width:700px){.metrics{grid-template-columns:1fr 1fr}.metrics article:last-child{grid-column:1/-1}}
