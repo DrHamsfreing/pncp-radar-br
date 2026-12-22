@@ -7,7 +7,7 @@ A interface do Leitor Inteligente e a Edge Function estão preparadas. A anális
 - Nunca coloque a chave no `index.html`, `app.js`, repositório GitHub ou navegador.
 - A função exige sessão autenticada e valida a associação do usuário a uma empresa antes de enviar o PDF à IA.
 - O PDF é enviado para análise pela API Responses com `store: false`; não é salvo automaticamente na Central de Documentos.
-- Limite inicial do arquivo: 12 MB.
+- Limite inicial do arquivo: 20 MB.
 
 ## Ativação no Supabase
 1. No painel Supabase do projeto LANCEO, abra **Edge Functions → Secrets**.
