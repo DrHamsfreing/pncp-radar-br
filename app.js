@@ -31,7 +31,69 @@ function detail(id){const x=all().find(v=>v.id===id);if(!x)return;$("#detailBody
 function calendar(){const y=state.month.getFullYear(),m=state.month.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);$("#monthLabel").textContent=first.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});let h=["D","S","T","Q","Q","S","S"].map(v=>"<div>"+v+"</div>").join("");for(let i=0;i<first.getDay();i++)h+="<div></div>";for(let d=1;d<=last.getDate();d++){const key=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),has=all().some(x=>x.date===key);h+='<button type="button" class="'+(has?"has ":"")+(state.selectedDay===key?"selected":"")+'" data-day="'+key+'">'+d+"</button>"}$("#calendar").innerHTML=h}
 function selectDay(day){state.selectedDay=day;calendar();const items=all().filter(x=>x.date===day);$("#dayItems").innerHTML="<b>"+brDate(day)+"</b>"+(items.length?items.map(x=>"<p>"+esc(x.title)+" · "+(x.kind==="open"?"Licitação":"Contrato")+"</p>").join(""):"<p>Nenhum registro para esta data.</p>")}
 function applyTheme(t){document.documentElement.dataset.theme=t==="light"?"light":"black";try{localStorage.setItem("pncp20_theme",t)}catch{}$("#themeBtn").textContent=t==="light"?"◐":"☼"}
-function init(){const theme=localStorage.getItem("pncp20_theme")||"black";applyTheme(theme);$("#themeBtn").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="light"?"black":"light"));$$(".themechoices [data-theme]").forEach(b=>b.addEventListener("click",()=>applyTheme(b.dataset.theme)));$$(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));$$(".kind").forEach(b=>b.addEventListener("click",()=>{state.kind=b.dataset.kind;$$(".kind").forEach(x=>x.classList.toggle("active",x===b));render()}));$("#refreshBtn").addEventListener("click",load);$("#uf").addEventListener("change",load);$("#period").addEventListener("change",render);$("#searchBtn").addEventListener("click",()=>{if(!$("#searchTerm").value.trim()){$("#searchTerm").focus();return}state.searchMode=true;$("#radarDefaultContent").hidden=true;$("#inlineSearchResults").hidden=false;render();$("#inlineSearchResults").scrollIntoView({behavior:"smooth",block:"start"})});$("#searchTerm").addEventListener("keydown",e=>{if(e.key==="Enter"){$("#searchBtn").click()}});$("#newSearchBtn").addEventListener("click",newSearch);$("#closeDetail").addEventListener("click",()=>$("#detail").close());$("#prevMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()-1);calendar()});$("#nextMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()+1);calendar()});$("#calendar").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(b)selectDay(b.dataset.day)});document.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b)return;const id=b.dataset.id;if(b.dataset.action==="save"){toggleSave(id);if($("#detail").open)detail(id)}if(b.dataset.action==="detail")detail(id)});$("#saveCompany").addEventListener("click",saveBusinessProfile);/* Company profile is populated from the authenticated Supabase workspace. */calendar();load()}
+function init(){const theme=localStorage.getItem("pncp20_theme")||"black";applyTheme(theme);$("#themeBtn").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="light"?"black":"light"));$$(".themechoices [data-theme]").forEach(b=>b.addEventListener("click",()=>applyTheme(b.dataset.theme)));$(".tab").forEach(b=>b.addEventListener("click",()=>{switchTab(b.dataset.tab);if(b.dataset.tab==="documents")loadDocuments()}));$$(".kind").forEach(b=>b.addEventListener("click",()=>{state.kind=b.dataset.kind;$$(".kind").forEach(x=>x.classList.toggle("active",x===b));render()}));$("#refreshBtn").addEventListener("click",load);$("#uf").addEventListener("change",load);$("#period").addEventListener("change",render);$("#searchBtn").addEventListener("click",()=>{if(!$("#searchTerm").value.trim()){$("#searchTerm").focus();return}state.searchMode=true;$("#radarDefaultContent").hidden=true;$("#inlineSearchResults").hidden=false;render();$("#inlineSearchResults").scrollIntoView({behavior:"smooth",block:"start"})});$("#searchTerm").addEventListener("keydown",e=>{if(e.key==="Enter"){$("#searchBtn").click()}});$("#newSearchBtn").addEventListener("click",newSearch);$("#closeDetail").addEventListener("click",()=>$("#detail").close());$("#prevMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()-1);calendar()});$("#nextMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()+1);calendar()});$("#calendar").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(b)selectDay(b.dataset.day)});document.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b)return;const id=b.dataset.id;if(b.dataset.action==="save"){toggleSave(id);if($("#detail").open)detail(id)}if(b.dataset.action==="detail")detail(id)});$("#saveCompany").addEventListener("click",saveBusinessProfile);$("#refreshDocuments").addEventListener("click",loadDocuments);$("#documentFilter").addEventListener("change",renderDocuments);$("#documentForm").addEventListener("submit",saveDocument);$("#documentsList").addEventListener("click",e=>{const b=e.target.closest("[data-doc-action]");if(b)documentAction(b.dataset.docAction,b.dataset.docId)});/* Company profile is populated from the authenticated Supabase workspace. */calendar();load()}
+
+
+let lanceoDocuments=[];
+function documentStatusLabel(status){return ({em_dia:"Em dia",proximo_vencimento:"Próximo do vencimento",vence_hoje:"Vence hoje",vencido:"Vencido",sem_vencimento:"Sem vencimento"})[status]||"Não classificado"}
+function documentDate(value){return value?new Date(value+"T12:00:00").toLocaleDateString("pt-BR"):"Não informada"}
+function documentCanManage(){return ["owner","admin"].includes(lanceoCompanyRole)}
+function setDocumentStatus(message,isError=false){const el=$("#documentFormStatus");if(el){el.textContent=message;el.classList.toggle("error",isError)}}
+function renderDocuments(){
+ const filter=$("#documentFilter")?.value||"todos";
+ const counts={em_dia:0,proximo_vencimento:0,vence_hoje:0,vencido:0,sem_vencimento:0};
+ for(const d of lanceoDocuments)counts[d.document_status]=(counts[d.document_status]||0)+1;
+ $("#docsOk").textContent=counts.em_dia+counts.sem_vencimento;
+ $("#docsSoon").textContent=counts.proximo_vencimento+counts.vence_hoje;
+ $("#docsExpired").textContent=counts.vencido;
+ const rows=lanceoDocuments.filter(d=>filter==="todos"||d.document_status===filter);
+ $("#documentsList").innerHTML=rows.length?rows.map(d=>'<article class="document-item"><div class="document-item-main"><span class="document-badge '+esc(d.document_status||"")+'">'+esc(documentStatusLabel(d.document_status))+'</span><h3>'+esc(d.document_name)+'</h3><p>'+esc(d.document_type)+(d.issuing_authority?" · "+esc(d.issuing_authority):"")+'</p><small>Emissão: '+documentDate(d.issue_date)+' · Vencimento: '+documentDate(d.expiry_date)+'</small>'+(d.document_number?'<small>Identificação: '+esc(d.document_number)+'</small>':"")+(d.notes?'<p class="document-notes">'+esc(d.notes)+'</p>':"")+'</div><div class="document-actions">'+(d.storage_path?'<button type="button" class="textbtn" data-doc-action="download" data-doc-id="'+esc(d.id)+'">Abrir arquivo</button>':'<span class="muted">Sem arquivo</span>')+(documentCanManage()?'<button type="button" class="textbtn danger-text" data-doc-action="delete" data-doc-id="'+esc(d.id)+'">Excluir</button>':"")+'</div></article>').join(""):'<div class="empty">'+(lanceoDocuments.length?"Nenhum documento nesta situação.":"Nenhum documento cadastrado ainda.")+'</div>';
+}
+async function loadDocuments(){
+ if(!lanceoSupabase||!lanceoCompanyId)return;
+ $("#documentsList").innerHTML='<div class="empty">Carregando documentos da empresa…</div>';
+ const {data,error}=await lanceoSupabase.from("company_documents_status").select("id,company_id,document_name,document_type,issuing_authority,document_number,issue_date,expiry_date,storage_path,notes,document_status,days_until_expiry,created_at").eq("company_id",lanceoCompanyId).order("expiry_date",{ascending:true,nullsFirst:false}).limit(500);
+ if(error){$("#documentsList").innerHTML='<div class="empty">Não foi possível carregar os documentos: '+esc(error.message)+'</div>';return}
+ lanceoDocuments=data||[];renderDocuments();
+}
+async function saveDocument(event){
+ event.preventDefault();
+ if(!documentCanManage()){setDocumentStatus("Seu perfil tem permissão apenas para consultar documentos.",true);return}
+ const file=$("#documentFile").files[0]||null;
+ const allowed=["application/pdf","image/jpeg","image/png","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
+ const ext=file?.name.split(".").pop().toLowerCase();
+ if(file&&(!["pdf","jpg","jpeg","png","doc","docx","xls","xlsx"].includes(ext)||file.size>20971520)){setDocumentStatus("Arquivo não permitido ou maior que 20 MB.",true);return}
+ const button=$("#saveDocument");button.disabled=true;setDocumentStatus("Salvando documento…");
+ const id=crypto.randomUUID(),safeName=file?file.name.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120):null;
+ const storagePath=file?lanceoCompanyId+"/"+id+"/"+safeName:null;
+ const payload={id,company_id:lanceoCompanyId,document_name:$("#documentName").value.trim(),document_type:$("#documentType").value,issuing_authority:$("#documentAuthority").value.trim()||null,document_number:$("#documentNumber").value.trim()||null,issue_date:$("#documentIssueDate").value||null,expiry_date:$("#documentExpiryDate").value||null,storage_path:storagePath,notes:$("#documentNotes").value.trim()||null};
+ if(payload.issue_date&&payload.expiry_date&&payload.expiry_date<payload.issue_date){button.disabled=false;setDocumentStatus("A data de vencimento não pode ser anterior à emissão.",true);return}
+ const {error:insertError}=await lanceoSupabase.from("company_documents").insert(payload);
+ if(insertError){button.disabled=false;setDocumentStatus("Não foi possível cadastrar: "+insertError.message,true);return}
+ if(file){
+  const {error:uploadError}=await lanceoSupabase.storage.from("lanceo-documents").upload(storagePath,file,{cacheControl:"3600",upsert:false,contentType:file.type||undefined});
+  if(uploadError){await lanceoSupabase.from("company_documents").delete().eq("id",id).eq("company_id",lanceoCompanyId);button.disabled=false;setDocumentStatus("O cadastro foi cancelado porque o arquivo não pôde ser enviado: "+uploadError.message,true);return}
+ }
+ $("#documentForm").reset();button.disabled=false;setDocumentStatus("Documento cadastrado com sucesso.");await loadDocuments();
+}
+async function documentAction(action,id){
+ const doc=lanceoDocuments.find(d=>d.id===id);if(!doc)return;
+ if(action==="download"){
+  if(!doc.storage_path){setDocumentStatus("Este registro não possui arquivo anexado.",true);return}
+  setDocumentStatus("Preparando acesso seguro ao arquivo…");
+  const {data,error}=await lanceoSupabase.storage.from("lanceo-documents").createSignedUrl(doc.storage_path,60);
+  if(error){setDocumentStatus("Não foi possível abrir o arquivo: "+error.message,true);return}
+  window.open(data.signedUrl,"_blank","noopener");setDocumentStatus("Link seguro gerado; ele expira em 60 segundos.");return;
+ }
+ if(action==="delete"){
+  if(!documentCanManage())return;
+  if(!window.confirm("Excluir o documento “"+doc.document_name+"”? Esta ação não pode ser desfeita."))return;
+  if(doc.storage_path){const {error}=await lanceoSupabase.storage.from("lanceo-documents").remove([doc.storage_path]);if(error){setDocumentStatus("Não foi possível remover o arquivo: "+error.message,true);return}}
+  const {error}=await lanceoSupabase.from("company_documents").delete().eq("id",id).eq("company_id",lanceoCompanyId);
+  if(error){setDocumentStatus("Arquivo removido, mas o cadastro não pôde ser excluído: "+error.message,true);return}
+  setDocumentStatus("Documento excluído.");await loadDocuments();
+ }
+}
 
 let lanceoSupabase=null,lanceoCompanyId=null,lanceoCompanyRole=null,lanceoAppInitialized=false;
 function authMessage(message,isError=false){const el=$("#authStatus");if(el){el.textContent=message;el.classList.toggle("error",isError)}}
@@ -52,6 +114,7 @@ async function loadLanceoWorkspace(user){
   if(profileError)throw new Error("Não foi possível carregar o perfil empresarial: "+profileError.message);
   $("#workspaceIdentity").textContent=company.name+" · "+lanceoCompanyRole;
   $("#companyName").value=company.name||"";
+  const canManageDocs=documentCanManage();$("#documentForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!canManageDocs);$("#documentPermission").textContent=canManageDocs?"Cadastre certidões, licenças e outros documentos. Arquivos são armazenados em área privada da empresa.":"Seu perfil pode consultar documentos; somente proprietários e administradores podem cadastrar ou excluir.");
   $("#companyName").readOnly=true;
   $("#companyTerms").value=profile?.products_services||"";
   $("#companyTerms").dataset.companyDescription=profile?.company_description||"";
