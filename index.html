@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><meta name="application-name" content="LANCEO"><meta name="apple-mobile-web-app-title" content="LANCEO"><meta name="description" content="LANCEO — Inteligência em negócios públicos.">
 <link rel="manifest" href="manifest.webmanifest?v=27"><link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>LANCEO — Inteligência em Negócios Públicos</title><link rel="stylesheet" href="styles.css?v=32">
+<title>LANCEO — Inteligência em Negócios Públicos</title><link rel="stylesheet" href="styles.css?v=33">
 </head>
 <body>
 <div id="authGate" class="authgate auth-checking"><form id="authForm" class="authcard"><div class="eyebrow">ACESSO SEGURO</div><h1>LANCEO</h1><p>Entre para acessar o ambiente da sua empresa.</p><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="username" required value="lanceobr@gmail.com"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" required placeholder="Sua senha"><button id="authSubmit" class="primary" type="submit">Entrar</button><p id="authStatus" class="notice" role="status" aria-live="polite">Conexão segura com Supabase.</p></form></div>
@@ -24,7 +24,7 @@
 <div id="radarDefaultContent">
 <div class="sectionhead"><div><div class="eyebrow">ACOMPANHAMENTO</div><h2>Oportunidades</h2></div><span class="source">FONTES: PNCP + COMPRAS.GOV.BR + LICITANET (VIA PNCP)</span></div>
 <div class="switches"><button class="kind active" data-kind="open" type="button">Licitações abertas <b id="openTabCount">0</b></button><button class="kind" data-kind="dispensa" type="button">Dispensas eletrônicas <b id="dispensaTabCount">0</b></button><button class="kind" data-kind="due" type="button">Contratos a vencer <b id="dueTabCount">0</b></button><button class="kind" data-kind="compras" type="button">Compras.gov.br <b id="comprasTabCount">0</b></button><button class="kind" data-kind="licitanet" type="button">LICITANET <b id="licitanetTabCount">0</b></button></div>
-<div class="load-states" aria-live="polite"><span id="openLoadState">Licitações: aguardando</span><span id="dispensaLoadState">Dispensas: aguardando</span><span id="dueLoadState">Contratos: aguardando</span><span id="comprasLoadState">Compras.gov.br: aguardando</span></div>
+<div class="profile-filter"><label for="companyProfile">Mostrar oportunidades para o porte da empresa</label><select id="companyProfile"><option value="all">Todos os portes</option><option value="mei">MEI</option><option value="me">Microempresa (ME)</option><option value="epp">Empresa de Pequeno Porte (EPP)</option></select><small>O filtro considera restrições expressas nos dados disponíveis. Confirme sempre as condições no edital.</small></div><div class="load-states" aria-live="polite"><span id="openLoadState">Licitações: aguardando</span><span id="dispensaLoadState">Dispensas: aguardando</span><span id="dueLoadState">Contratos: aguardando</span><span id="comprasLoadState">Compras.gov.br: aguardando</span></div>
 <p id="sourceStatus" class="notice" role="status" aria-live="polite">Preparando consulta à base oficial…</p><div id="cards" class="cards"></div><div id="pagination" class="pagination" aria-label="Paginação das oportunidades"></div>
 </div>
 <section id="inlineSearchResults" class="search-results" hidden><div class="sectionhead"><div><div class="eyebrow">RESULTADOS DA PESQUISA</div><h2>Resultados da busca</h2></div><button id="newSearchBtn" class="new-search-btn" type="button" aria-label="Voltar ao Radar" title="Voltar ao Radar">← <span>Voltar ao Radar</span></button></div><p id="searchCount" class="notice">Digite uma palavra para pesquisar.</p><div id="searchCards" class="cards"></div></section>
@@ -103,5 +103,5 @@
   });
 })();
 </script>
-<script src="app.js?v=43" defer onerror="var s=document.getElementById('authStatus');if(s){s.textContent='Não foi possível carregar app.js. Verifique a conexão e atualize.';s.classList.add('error')}"></script>
+<script src="app.js?v=44" defer onerror="var s=document.getElementById('authStatus');if(s){s.textContent='Não foi possível carregar app.js. Verifique a conexão e atualize.';s.classList.add('error')}"></script>
 </body></html>
