@@ -161,7 +161,7 @@ async function loadLanceoWorkspace(user){
   $("#companyTerms").dataset.companyDescription=profile?.company_description||"";
   $("#companyTerms").dataset.activityAreas=profile?.activity_areas||"";
   $("#authGate").classList.add("hidden");
-  if(!lanceoAppInitialized){lanceoAppInitialized=true;init()}
+  if(!lanceoAppInitialized){lanceoAppInitialized=true;try{init()}catch(initError){const message=initError?.message||"erro ao preparar a interface";$("#sourceStatus").textContent="Aviso na interface: "+message+" — iniciando consultas oficiais mesmo assim.";$("#refreshBtn").disabled=false;load().catch(loadError=>{$("#sourceStatus").textContent="Falha ao iniciar consultas: "+(loadError?.message||"erro inesperado");state.loading=false;$("#refreshBtn").disabled=false})}}
 }
 async function saveBusinessProfile(){
   if(!lanceoSupabase||!lanceoCompanyId){$("#sourceStatus").textContent="Entre novamente para salvar o perfil empresarial.";return}
